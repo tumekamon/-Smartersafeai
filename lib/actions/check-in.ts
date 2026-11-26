@@ -59,6 +59,13 @@ export async function submitCheckIn(_state: CheckInState, formData: FormData): P
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return { error: "Your location is missing. Turn on location and try again." };
   }
+  // Clearly outside the boundary (even allowing for GPS error): say so before anything about accuracy.
+  if (project.geofence && Number.isFinite(accuracyM) && accuracyM > 0) {
+    const d = distanceMeters({ lat, lng }, project.geofence);
+    if (d - accuracyM > project.geofence.radiusM) {
+      return { error: `You're not on site: ${formatDistance(d)} from ${project.shortName}. Check in when you're on site.` };
+    }
+  }
   if (!Number.isFinite(accuracyM) || accuracyM <= 0 || accuracyM > MAX_GPS_ACCURACY_M) {
     return { error: `Your GPS signal isn't accurate enough (±${Math.round(accuracyM) || "?"} m). Step outside or wait a moment, then try again.` };
   }

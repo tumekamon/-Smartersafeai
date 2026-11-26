@@ -99,8 +99,11 @@ export function CheckInForm({ sites, ppe, workerName }: { sites: Site[]; ppe: st
   const siteId = chosenSiteId ?? nearestId ?? sites[0]?.id ?? "";
   const site = sites.find((s) => s.id === siteId);
   const distance = fix && site?.geofence ? distanceMeters(fix, site.geofence) : undefined;
-  const onSite = distance === undefined ? undefined : distance <= site!.geofence!.radiusM;
+  const radius = site?.geofence?.radiusM ?? 0;
   const gpsGood = !!fix && fix.accuracy <= MAX_GPS_ACCURACY_M;
+  // Outside the boundary even at the edge of the GPS error: off site, however weak the signal.
+  const clearlyOff = distance !== undefined && distance - fix!.accuracy > radius;
+  const onSite = distance === undefined ? undefined : clearlyOff ? false : distance <= radius;
 
   const capture = () => {
     const video = videoRef.current;
@@ -148,6 +151,7 @@ export function CheckInForm({ sites, ppe, workerName }: { sites: Site[]; ppe: st
   };
 
   const allPpe = ppe.every((p) => ticked.includes(p));
+  const offSite = onSite === false && (gpsGood || clearlyOff);
   const canSubmit = !!shot && gpsGood && onSite !== false && allPpe && !pending;
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -235,6 +239,20 @@ export function CheckInForm({ sites, ppe, workerName }: { sites: Site[]; ppe: st
         ) : (
           <p className="flex min-h-[52px] items-center border-b border-border text-base font-medium">{site?.shortName}</p>
         )}
+        {offSite ? (
+          <div role="alert" className="flex items-start gap-3 rounded-xl border border-status-critical/30 bg-status-critical/[0.07] p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-status-critical text-white">
+              <IconMapPin width={18} height={18} strokeWidth={2.2} />
+            </span>
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="text-[15px] font-semibold tone-critical">You&apos;re not on site</span>
+              <span className="text-sm text-body">
+                You&apos;re {formatDistance(distance!)} from {site?.shortName}. Check-in only works inside the site boundary ({formatDistance(radius)} around
+                the site). Go to the site, then check in.
+              </span>
+            </span>
+          </div>
+        ) : (
         <p className="flex items-start gap-2 text-sm font-medium">
           <IconMapPin width={16} height={16} className="mt-0.5 shrink-0" />
           {gpsError ? (
@@ -245,14 +263,11 @@ export function CheckInForm({ sites, ppe, workerName }: { sites: Site[]; ppe: st
             <span className="tone-critical">GPS is weak (±{Math.round(fix.accuracy)} m). Step outside or wait a moment.</span>
           ) : onSite === undefined ? (
             <span className="text-body">Location found (±{Math.round(fix.accuracy)} m). This site has no boundary set, so it is recorded but not checked.</span>
-          ) : onSite ? (
-            <span className="tone-good">You&apos;re on site at {site?.shortName}</span>
           ) : (
-            <span className="tone-critical">
-              You&apos;re {formatDistance(distance!)} from {site?.shortName}. You can check in once you&apos;re on site.
-            </span>
+            <span className="tone-good">You&apos;re on site at {site?.shortName}</span>
           )}
         </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -313,10 +328,10 @@ export function CheckInForm({ sites, ppe, workerName }: { sites: Site[]; ppe: st
 
       <footer className="ds-foot">
         <button type="submit" disabled={!canSubmit} className="ds-btn ds-btn-primary w-full">
-          {pending ? "Sending…" : "Check in"}
+          {pending ? "Sending…" : offSite ? "Not on site" : "Check in"}
         </button>
         <span className="ds-foot-hint">
-          {!allPpe ? "Tick everything you're wearing. Missing an item? Tell your supervisor before you start." : !shot ? "Take the photo to check in." : "Your supervisor confirms it."}
+          {offSite ? "You can only check in on site." : !allPpe ? "Tick everything you're wearing. Missing an item? Tell your supervisor before you start." : !shot ? "Take the photo to check in." : "Your supervisor confirms it."}
         </span>
       </footer>
     </form>
