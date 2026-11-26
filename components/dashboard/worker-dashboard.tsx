@@ -130,7 +130,7 @@ export function WorkerDashboard({ user, site }: { user: User; site?: Project }) 
             foot={dueWeek ? `${dueWeek} due this week` : "Nothing due this week"}
           />
           <Stat
-            href="/corrective-actions"
+            href="/corrective-actions?filter=overdue"
             label="Overdue"
             value={overdue.length}
             Icon={IconAlertTriangle}

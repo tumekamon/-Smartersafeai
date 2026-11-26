@@ -53,7 +53,7 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
 export default async function CorrectiveActionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; project?: string; col?: string; tab?: string }>;
+  searchParams: Promise<{ view?: string; project?: string; col?: string; tab?: string; filter?: string }>;
 }) {
   const user = await getCurrentUser();
   const caps = getCapabilities(user);
@@ -65,7 +65,8 @@ export default async function CorrectiveActionsPage({
     const site = await workingSite(user);
     const mine = listCorrectiveActions(user.companyId).filter((a) => a.assignedToId === user.id && a.projectId === site?.id);
     const tab = sp.tab === "check" || sp.tab === "done" ? sp.tab : "todo";
-    return <WorkerTasks tasks={mine} site={site} tab={tab} now={nowMs()} />;
+    const filter = tab === "todo" && (sp.filter === "overdue" || sp.filter === "week") ? sp.filter : undefined;
+    return <WorkerTasks tasks={mine} site={site} tab={tab} filter={filter} now={nowMs()} />;
   }
   const view = isWorker ? "mine" : (sp.view ?? "all");
 
