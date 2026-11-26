@@ -77,6 +77,8 @@ export function HazardReportForm({ sites, categories, initialSiteId, userId }: {
     if (!photo && !note.trim()) return setError("Add a photo or say what you saw.");
     setPending(true);
     setError(null);
+    // Stays "Sending…" until the next page opens, so a second tap can't file it twice.
+    let leaving = false;
     const fd = new FormData(e.currentTarget);
     const fields: Record<string, string> = { seenAt: new Date().toISOString() };
     for (const k of ["projectId", "level", "zone", "category", "risk", "note"]) fields[k] = String(fd.get(k) ?? "");
@@ -90,13 +92,16 @@ export function HazardReportForm({ sites, categories, initialSiteId, userId }: {
         fields,
         files: photo ? [{ field: "evidence", name: "hazard.jpg", blob: photo }] : [],
       });
-      if (result.status === "sent") return router.push(result.next ?? "/my-reports");
+      if (result.status === "sent") {
+        leaving = true;
+        return router.push(result.next ?? "/my-reports");
+      }
       if (result.status === "rejected") setError(result.error);
       else setQueued(true);
     } catch {
       setError("This phone couldn't save the report. Check your signal and try again.");
     } finally {
-      setPending(false);
+      if (!leaving) setPending(false);
     }
   };
 
