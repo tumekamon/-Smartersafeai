@@ -105,6 +105,7 @@ export async function submitCheckIn(_state: CheckInState, formData: FormData): P
   });
 
   revalidatePath("/check-in");
+  revalidatePath("/check-ins");
   revalidatePath("/dashboard");
   return { ok: true };
 }
@@ -130,5 +131,6 @@ export async function reviewCheckInAction(formData: FormData): Promise<void> {
 
   reviewCheckIn(checkIn.id, { status: decision, reviewedById: user.id, reviewNote: note || undefined });
   revalidatePath("/check-in");
+  revalidatePath("/check-ins");
   revalidatePath("/dashboard");
 }

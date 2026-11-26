@@ -10,6 +10,9 @@ import { OutboxSync } from "@/components/offline/outbox-sync";
 import { unreadCount } from "@/lib/notifications";
 import { isPlainWorker } from "@/components/nav-items";
 import { WorkerShell } from "@/components/worker/worker-shell";
+import { SupervisorShell } from "@/components/supervisor/supervisor-shell";
+import { supervisorToday } from "@/lib/supervisor-summary";
+import { sitesFor } from "@/lib/scope";
 import { certSummary } from "@/lib/worker-summary";
 import { nowMs } from "@/lib/time";
 
@@ -70,6 +73,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         >
           {children}
         </WorkerShell>
+      </div>
+    );
+  }
+
+  // A supervisor (L3) gets the same frame as the worker, with today's crew work in the sidebar.
+  if (user.role === "SUPERVISOR" && !user.readOnly) {
+    const today = supervisorToday(user, sitesFor(user).filter((p) => p.status === "active"), nowMs());
+    return (
+      <div className="tenant-theme" style={tenant}>
+        <SupervisorShell
+          user={user}
+          navUser={navUser}
+          hidden={hidden}
+          workBadge={today.toApprove.length + today.toAssign.length}
+          badges={{ checkIns: today.waiting.length, toApprove: today.toApprove.length, toAssign: today.toAssign.length }}
+          extras={<OutboxSync userId={user.id} />}
+        >
+          {children}
+        </SupervisorShell>
       </div>
     );
   }

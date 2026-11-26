@@ -7,6 +7,7 @@ import { ManagerDashboard } from "@/components/dashboard/manager-dashboard";
 import { WorkerDashboard } from "@/components/dashboard/worker-dashboard";
 import { ClientDashboard } from "@/components/dashboard/client-dashboard";
 import { AdminSetup } from "@/components/dashboard/admin-setup";
+import { SupervisorDashboard } from "@/components/dashboard/supervisor-dashboard";
 
 export default async function DashboardPage({
   searchParams,
@@ -25,6 +26,11 @@ export default async function DashboardPage({
   const sites = sitesFor(user);
   const scoped = isSiteScoped(user);
   const projectId = project && sites.some((s) => s.id === project) ? project : scoped ? sites[0]?.id : undefined;
+  // A supervisor (L3) gets today's crew work: check-ins, fixes to sign off, jobs to assign.
+  if (user.role === "SUPERVISOR" && !user.readOnly) {
+    const active = sites.filter((s) => s.status === "active");
+    return <SupervisorDashboard user={user} sites={active} site={active.find((s) => s.id === project)} />;
+  }
   if (!capabilities.canViewOrgDashboard) {
     return <WorkerDashboard user={user} site={await workingSite(user)} />;
   }
