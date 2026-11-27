@@ -5,6 +5,7 @@ import { passRate } from "@/lib/metrics";
 import { countdown, PRIORITY, PRIORITY_DOT, taskTitle } from "@/lib/tasks";
 import { shortDateTime } from "@/lib/format";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
+import { ReviewPanel } from "@/components/review/review-panel";
 import { Avatar } from "@/components/ui/avatar";
 import { IconCheck, IconChevronLeft, IconChevronRight, IconClock, IconMapPin, IconSparkle, IconX } from "@/components/ui/icons";
 
@@ -23,6 +24,7 @@ export function SupervisorInspectionView({
   findings,
   justSent,
   reported,
+  canReview,
   now,
 }: {
   inspection: Inspection;
@@ -32,6 +34,8 @@ export function SupervisorInspectionView({
   findings: Finding[];
   justSent: boolean;
   reported: boolean;
+  /** Given the extra "review" right by the admin: confirm, adjust or reject hazards here. */
+  canReview: boolean;
   now: number;
 }) {
   const rate = passRate(i);
@@ -99,7 +103,7 @@ export function SupervisorInspectionView({
                 {findings.length} hazard{findings.length === 1 ? "" : "s"} raised
               </h2>
               {findings.map((f) => (
-                <FindingCard key={f.id} finding={f} inspection={i} now={now} />
+                <FindingCard key={f.id} finding={f} inspection={i} canReview={canReview} now={now} />
               ))}
             </>
           )}
@@ -159,7 +163,7 @@ export function SupervisorInspectionView({
   );
 }
 
-function FindingCard({ finding: f, inspection: i, now }: { finding: Finding; inspection: Inspection; now: number }) {
+function FindingCard({ finding: f, inspection: i, canReview, now }: { finding: Finding; inspection: Inspection; canReview: boolean; now: number }) {
   const evidence = i.evidence.find((e) => e.id === f.evidenceId) ?? i.evidence[0];
   const action = f.correctiveActionId ? getCorrectiveAction(f.correctiveActionId) : undefined;
   const owner = action ? getUser(action.assignedToId) : undefined;
@@ -196,7 +200,9 @@ function FindingCard({ finding: f, inspection: i, now }: { finding: Finding; ins
 
         {/* Where it has got to */}
         <div className="border-t border-border pt-3">
-          {f.reviewerDecision === "pending" ? (
+          {f.reviewerDecision === "pending" && canReview ? (
+            <ReviewPanel finding={f} next={`/inspections/${i.id}`} />
+          ) : f.reviewerDecision === "pending" ? (
             <p className="flex items-center gap-2 text-sm text-body">
               <IconClock width={15} height={15} className="tone-warning" />
               With safety for review{f.riskLevel === "critical" ? ". Critical: act now if needed." : "."}

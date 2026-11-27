@@ -63,6 +63,7 @@ export default async function InspectionDetailPage({
         findings={findings}
         justSent={justSent}
         reported={sp.reported === "1"}
+        canReview={caps.canReviewFindings}
         now={nowMs()}
       />
     );
