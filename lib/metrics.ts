@@ -12,6 +12,7 @@ import {
   listPermits,
   listPpeItems,
   listProjects,
+  getInspection,
 } from "@/lib/db";
 import type {
   CorrectiveAction,
@@ -427,9 +428,10 @@ export function activityFeed(companyId: string, limit = 12, projectId?: string):
   }
   for (const f of inScope(listFindings(companyId), projectId)) {
     if (t(f.createdAt) >= cutoff) {
-      events.push({ id: `fa_${f.id}`, at: t(f.createdAt), actor: "SmartSafe AI", verb: "flagged", subject: `${f.title} · ${f.location.level} ${f.location.zone}`, href: `/inspections/${f.inspectionId}`, kind: "ai" });
+      events.push({ id: `fa_${f.id}`, at: t(f.createdAt), actor: f.source === "checklist" ? fullName(getInspection(f.inspectionId)?.inspectorId) : "SmartSafe AI", verb: f.source === "checklist" ? "failed" : "flagged", subject: `${f.title} · ${f.location.level} ${f.location.zone}`, href: `/inspections/${f.inspectionId}`, kind: "ai" });
     }
-    if (f.reviewedAt && t(f.reviewedAt) >= cutoff) {
+    // A failed checklist item is confirmed by whoever ran it (flow rule 1): not a separate review step.
+    if (f.reviewedAt && t(f.reviewedAt) >= cutoff && f.source !== "checklist") {
       events.push({ id: `fr_${f.id}`, at: t(f.reviewedAt), actor: fullName(f.reviewerId), verb: f.reviewerDecision === "rejected" ? "rejected" : f.reviewerDecision === "overridden" ? "overrode" : "approved", subject: f.title, href: `/inspections/${f.inspectionId}`, kind: "review" });
     }
   }

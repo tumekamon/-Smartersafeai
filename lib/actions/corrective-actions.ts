@@ -69,7 +69,9 @@ export async function createCorrectiveActionAction(formData: FormData) {
   revalidatePath("/review");
   revalidatePath("/dashboard");
   revalidatePath(`/projects/${projectId}`);
-  redirect("/corrective-actions");
+  // Back to where the assigning started (an inspection, To assign), only ever inside the app.
+  const next = String(formData.get("next") ?? "");
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/corrective-actions");
 }
 
 function revalidateTask(a: CorrectiveAction) {

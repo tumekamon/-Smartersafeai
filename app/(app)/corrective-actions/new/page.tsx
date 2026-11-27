@@ -6,6 +6,10 @@ import { accessibleProject, peopleFor, sitesFor, worksOnSite } from "@/lib/scope
 import { getCapabilities } from "@/lib/authz";
 import { createCorrectiveActionAction } from "@/lib/actions/corrective-actions";
 import { DEFAULT_WINDOW, FIX_WINDOWS } from "@/lib/fix-window";
+import { getInspection, listCorrectiveActions } from "@/lib/db";
+import { isActionOverdue } from "@/lib/metrics";
+import { nowMs } from "@/lib/time";
+import { SupervisorAssignForm } from "@/components/supervisor/supervisor-assign-form";
 
 /**
  * Assign a fix (design S04, flow rule 2). From "To assign" it arrives with a finding:
@@ -15,12 +19,12 @@ import { DEFAULT_WINDOW, FIX_WINDOWS } from "@/lib/fix-window";
 export default async function NewCorrectiveActionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ findingId?: string; projectId?: string }>;
+  searchParams: Promise<{ findingId?: string; projectId?: string; from?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canCreateCorrectiveActions) redirect("/dashboard");
 
-  const { findingId, projectId: projectParam } = await searchParams;
+  const { findingId, projectId: projectParam, from } = await searchParams;
   const finding = findingId ? getFinding(findingId) : undefined;
   if (findingId && !finding) notFound();
   if (finding?.correctiveActionId) redirect(`/corrective-actions/${finding.correctiveActionId}`);
@@ -36,6 +40,39 @@ export default async function NewCorrectiveActionPage({
         .sort((a, b) => a.role.localeCompare(b.role) || a.lastName.localeCompare(b.lastName))
     : [];
   const reviewer = finding?.reviewerId ? getUser(finding.reviewerId) : undefined;
+
+  // A supervisor gets the CRM-style screen: the hazard beside who and how fast.
+  if (user.role === "SUPERVISOR" && !user.readOnly && project) {
+    const now = nowMs();
+    const open = listCorrectiveActions(user.companyId).filter((a) => a.status === "open");
+    const load = crew
+      .map((p) => {
+        const mine = open.filter((a) => a.assignedToId === p.id);
+        return { user: p, open: mine.length, late: mine.filter((a) => isActionOverdue(a, now)).length };
+      })
+      .sort((a, b) => Number(a.user.role === "SUPERVISOR") - Number(b.user.role === "SUPERVISOR") || a.open - b.open || a.user.firstName.localeCompare(b.user.firstName));
+    const inspection = finding ? getInspection(finding.inspectionId) : undefined;
+    const evidence = inspection?.evidence.find((e) => e.id === finding?.evidenceId) ?? inspection?.evidence[0];
+    const back =
+      from === "inspection" && finding
+        ? { href: `/inspections/${finding.inspectionId}`, label: "Inspection" }
+        : from === "dashboard"
+          ? { href: "/dashboard", label: "Dashboard" }
+          : finding
+            ? { href: "/assign", label: "To assign" }
+            : { href: "/corrective-actions", label: "Fixes" };
+    return (
+      <SupervisorAssignForm
+        project={project}
+        finding={finding}
+        evidence={evidence}
+        reporter={inspection ? getUser(inspection.inspectorId) : undefined}
+        crew={load}
+        back={back}
+        now={now}
+      />
+    );
+  }
   const defaultWindow = DEFAULT_WINDOW[finding?.riskLevel ?? "medium"];
   const chip = "flex min-h-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[rgba(11,31,51,0.2)] bg-surface px-4 text-[15px] font-medium has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-white";
   const field = "min-h-[52px] w-full rounded-lg border-[1.5px] border-[rgba(11,31,51,0.2)] bg-surface px-3.5 text-base";

@@ -71,7 +71,8 @@ export function countdown(a: CorrectiveAction, now: number): { text: string; ton
       return { text: formatSpan(left), tone: left < 3 * 3_600_000 ? "critical" : "warning" };
     }
   }
-  const d = daysLeft(a, now);
+  // An exact window counts from its due time; a plain date from the end of that day.
+  const d = a.dueAt ? Math.ceil(left / DAY) : daysLeft(a, now);
   if (d < 0) return { text: `${-d}d over`, tone: "critical" };
   if (d === 0) return { text: "Today", tone: "critical" };
   return { text: `${d}d`, tone: d <= 3 ? "warning" : "neutral" };

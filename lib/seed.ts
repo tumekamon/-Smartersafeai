@@ -1359,6 +1359,24 @@ export function buildSeed(now: Date): Store {
     },
   ];
 
+  // Flow rule 1 (23 Nov): a failed checklist item is confirmed by the person who saw it
+  // and skips review, landing in the supervisor's "To assign". The history above predates
+  // the rule, so bring it in line. Hazard reports from site ("field") still wait for safety.
+  for (const finding of findings) {
+    if (finding.source === "field" || finding.reviewerDecision !== "pending") continue;
+    const inspection = inspections.find((i) => i.id === finding.inspectionId);
+    if (!inspection || inspection.templateId === hazardTemplate.id) continue;
+    finding.source = "checklist";
+    finding.reviewerDecision = "approved";
+    finding.reviewerId = inspection.inspectorId;
+    finding.reviewedAt = finding.createdAt;
+  }
+  for (const inspection of inspections) {
+    if (inspection.status === "submitted" && !inspection.findingIds.some((id) => findings.find((fd) => fd.id === id)?.reviewerDecision === "pending")) {
+      inspection.status = "reviewed";
+    }
+  }
+
   return {
     companies,
     users,

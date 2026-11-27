@@ -229,7 +229,7 @@ export function SupervisorDashboard({ user, sites, site }: { user: User; sites: 
               <ul className="-mx-2 flex flex-col">
                 {t.toAssign.slice(0, 4).map((f) => (
                   <li key={f.id}>
-                    <Link href={`/corrective-actions/new?findingId=${f.id}`} className="group flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-surface-muted">
+                    <Link href={`/corrective-actions/new?findingId=${f.id}&from=dashboard`} className="group flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-surface-muted">
                       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: PRIORITY_DOT[f.riskLevel] }} />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="line-clamp-2 text-[14px] font-medium leading-snug">{f.title}</span>

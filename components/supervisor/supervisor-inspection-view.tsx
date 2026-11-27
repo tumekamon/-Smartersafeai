@@ -226,7 +226,7 @@ function FindingCard({ finding: f, inspection: i, canReview, now }: { finding: F
               <p className="min-w-0 flex-1 text-sm">
                 <span className="font-semibold tone-critical">No one on it yet.</span> <span className="text-body">Pick who fixes it and how fast.</span>
               </p>
-              <Link href={`/corrective-actions/new?findingId=${f.id}`} className="ds-btn ds-btn-primary min-h-10 px-4 text-sm">
+              <Link href={`/corrective-actions/new?findingId=${f.id}&from=inspection`} className="ds-btn ds-btn-primary min-h-10 px-4 text-sm">
                 Assign fix
               </Link>
             </div>
