@@ -21,6 +21,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { CorrectiveActionStatusBadge, DecisionBadge, InspectionStatusBadge, RiskBadge } from "@/components/ui/badges";
 import { IconCheck, IconMapPin, IconSparkle, IconX } from "@/components/ui/icons";
 import { nowMs } from "@/lib/time";
+import { SupervisorInspectionView } from "@/components/supervisor/supervisor-inspection-view";
 
 const DAY = 86_400_000;
 const dueDays: Record<RiskLevel, number> = { critical: 1, high: 3, medium: 7, low: 14 };
@@ -50,6 +51,22 @@ export default async function InspectionDetailPage({
   const failed = inspection.responses.filter((r) => r.value === "fail").length;
 
   const justSent = sp.reported === "1" || sp.submitted === "1";
+
+  // A supervisor gets the CRM-style page: each hazard with where its fix has got to.
+  if (user.role === "SUPERVISOR" && !user.readOnly) {
+    return (
+      <SupervisorInspectionView
+        inspection={inspection}
+        template={template}
+        project={project}
+        inspector={inspector}
+        findings={findings}
+        justSent={justSent}
+        reported={sp.reported === "1"}
+        now={nowMs()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

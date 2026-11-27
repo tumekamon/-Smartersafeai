@@ -11,6 +11,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { InspectionStatusBadge } from "@/components/ui/badges";
 import { IconArrowRight, IconMapPin } from "@/components/ui/icons";
 import { nowMs } from "@/lib/time";
+import { SupervisorInspections } from "@/components/supervisor/supervisor-inspections";
 
 const DAY = 86_400_000;
 const PAGE = 30;
@@ -39,6 +40,23 @@ export default async function InspectionsPage({
 
   const sp = await searchParams;
   const limit = Math.min(200, Number(sp.limit) || PAGE);
+
+  // A supervisor gets the CRM-style list with today's checklists beside it.
+  if (user.role === "SUPERVISOR") {
+    const active = sitesFor(user).filter((p) => p.status === "active");
+    const template = sp.template ? getTemplate(sp.template) : undefined;
+    return (
+      <SupervisorInspections
+        user={user}
+        sites={active}
+        site={active.find((p) => p.id === sp.project)}
+        template={template?.companyId === user.companyId ? template : undefined}
+        result={sp.result === "findings" || sp.result === "clean" || sp.result === "reports" ? sp.result : undefined}
+        limit={limit}
+        now={nowMs()}
+      />
+    );
+  }
   const sites = siteIdsFor(user);
   const all = listInspections(user.companyId).filter((i) => sites.has(i.projectId));
   const filtered = all.filter(
