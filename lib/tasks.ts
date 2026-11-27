@@ -62,9 +62,11 @@ export function photoProof(a: CorrectiveAction): EvidenceRequirement {
  * Hour windows count down in hours; longer ones in days.
  */
 export function countdown(a: CorrectiveAction, now: number): { text: string; tone: "critical" | "warning" | "neutral" } {
-  if (a.dueAt) {
-    const left = dueTime(a) - now;
+  const left = dueTime(a) - now;
+  // Hour windows count down in hours; anything just past due says how long ago (never "Today").
+  if (a.dueAt || left <= 0) {
     if (Math.abs(left) < 2 * DAY) {
+      if (left <= -DAY) return { text: `${Math.floor(-left / DAY)}d over`, tone: "critical" };
       if (left < 0) return { text: `${formatSpan(left)} over`, tone: "critical" };
       return { text: formatSpan(left), tone: left < 3 * 3_600_000 ? "critical" : "warning" };
     }

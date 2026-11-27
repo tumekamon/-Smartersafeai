@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { workingSite, workingSiteIds, workingSites } from "@/lib/site-focus";
 import { tasksOnly } from "@/lib/tasks";
 import { WorkerTasks } from "@/components/tasks/worker-tasks";
+import { SupervisorFixes } from "@/components/supervisor/supervisor-fixes";
+import { sitesFor } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
 import { getProject, getUser, listCorrectiveActions } from "@/lib/db";
 import { isActionOverdue } from "@/lib/metrics";
@@ -53,7 +55,7 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
 export default async function CorrectiveActionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; project?: string; col?: string; tab?: string; filter?: string }>;
+  searchParams: Promise<{ view?: string; project?: string; col?: string; tab?: string; filter?: string; person?: string }>;
 }) {
   const user = await getCurrentUser();
   const caps = getCapabilities(user);
@@ -67,6 +69,18 @@ export default async function CorrectiveActionsPage({
     const tab = sp.tab === "check" || sp.tab === "done" ? sp.tab : "todo";
     const filter = tab === "todo" && (sp.filter === "overdue" || sp.filter === "week") ? sp.filter : undefined;
     return <WorkerTasks tasks={mine} site={site} tab={tab} filter={filter} now={nowMs()} />;
+  }
+  // A supervisor (L3) gets one calm list (open, to sign off, done) instead of the board.
+  if (user.role === "SUPERVISOR" && !user.readOnly) {
+    const sites = sitesFor(user).filter((p) => p.status === "active");
+    const site = sites.find((p) => p.id === sp.project);
+    const ids = new Set((site ? [site] : sites).map((p) => p.id));
+    const tasks = listCorrectiveActions(user.companyId).filter((a) => ids.has(a.projectId));
+    // Older links: ?col=completed (board column) and ?view=overdue still land in the right place.
+    const tab = sp.tab === "check" || sp.col === "completed" ? "check" : sp.tab === "done" ? "done" : "open";
+    const filter = tab === "open" && (sp.filter === "overdue" || sp.view === "overdue") ? "overdue" : undefined;
+    const person = sp.person && tasks.some((a) => a.assignedToId === sp.person) ? getUser(sp.person) : undefined;
+    return <SupervisorFixes tasks={tasks} sites={sites} site={site} tab={tab} filter={filter} person={person} now={nowMs()} />;
   }
   const view = isWorker ? "mine" : (sp.view ?? "all");
 

@@ -114,7 +114,7 @@ export function SupervisorDashboard({ user, sites, site }: { user: User; sites: 
           foot={t.waiting.length ? `${t.waiting.length} waiting for you` : t.notIn.length ? `${t.notIn.length} not in yet` : "Whole crew in"}
         />
         <Stat
-          href="/corrective-actions?col=completed"
+          href="/corrective-actions?tab=check"
           label="Fixes to sign off"
           value={t.toApprove.length}
           Icon={IconClipboardCheck}
@@ -130,7 +130,7 @@ export function SupervisorDashboard({ user, sites, site }: { user: User; sites: 
           foot={t.toAssign.length ? "Confirmed hazards, no one on them" : "All handed out"}
         />
         <Stat
-          href="/corrective-actions?view=overdue"
+          href="/corrective-actions?filter=overdue"
           label="Overdue fixes"
           value={t.overdue.length}
           Icon={IconClock}
@@ -162,7 +162,7 @@ export function SupervisorDashboard({ user, sites, site }: { user: User; sites: 
             )}
           </Card>
 
-          <Card title="Fixes to sign off" sub="Marked fixed by the crew, waiting for you" action={{ href: "/corrective-actions?col=completed", label: "View all" }}>
+          <Card title="Fixes to sign off" sub="Marked fixed by the crew, waiting for you" action={{ href: "/corrective-actions?tab=check", label: "View all" }}>
             {t.toApprove.length === 0 ? (
               <Empty Icon={IconCheck} text="No fixes waiting. When the crew marks a task fixed, it lands here." />
             ) : (
@@ -176,7 +176,7 @@ export function SupervisorDashboard({ user, sites, site }: { user: User; sites: 
             )}
           </Card>
 
-          <Card title="Overdue fixes" sub={t.overdue.length ? "Chase these first" : "Everything is on time"} action={{ href: "/corrective-actions?view=overdue", label: "View all" }}>
+          <Card title="Overdue fixes" sub={t.overdue.length ? "Chase these first" : "Everything is on time"} action={{ href: "/corrective-actions?filter=overdue", label: "View all" }}>
             {t.overdue.length === 0 ? (
               <Empty Icon={IconCheck} text="No overdue fixes on your sites." />
             ) : (
