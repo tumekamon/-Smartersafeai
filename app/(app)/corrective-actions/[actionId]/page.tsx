@@ -12,6 +12,7 @@ import { nowMs } from "@/lib/time";
 import { updateCorrectiveActionStatusAction } from "@/lib/actions/corrective-actions";
 import { CompleteTaskForm } from "@/components/tasks/complete-task-form";
 import { WorkerTaskView } from "@/components/tasks/worker-task-view";
+import { SupervisorTaskView } from "@/components/supervisor/supervisor-task-view";
 import { SendBackForm } from "@/components/tasks/send-back-form";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
 import { Avatar } from "@/components/ui/avatar";
@@ -70,6 +71,26 @@ export default async function TaskPage({
         userId={user.id}
         canComplete={mine && caps.canCompleteOwnActions && !caps.isReadOnly}
         justSent={done === "1"}
+        now={now}
+      />
+    );
+  }
+
+  // A supervisor gets the same task in the CRM style, with one decision panel.
+  if (user.role === "SUPERVISOR" && !user.readOnly) {
+    return (
+      <SupervisorTaskView
+        task={a}
+        project={project}
+        assignee={assignee}
+        assigner={assigner}
+        completer={completer}
+        sentBackBy={sentBackBy}
+        finding={finding}
+        evidence={evidence}
+        viewer={user}
+        canVerify={caps.canVerifyActions}
+        canClose={caps.canCloseActions}
         now={now}
       />
     );

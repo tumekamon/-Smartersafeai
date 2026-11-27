@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { sendBackTaskAction } from "@/lib/actions/corrective-actions";
 
 /** For the checker: return the fix to the assignee with what's still missing. */
-export function SendBackForm({ taskId }: { taskId: string }) {
+export function SendBackForm({ taskId, worker }: { taskId: string; /** First name, for the wording. */ worker?: string }) {
   const [state, action, pending] = useActionState(sendBackTaskAction, undefined);
   const [open, setOpen] = useState(false);
 
@@ -13,30 +13,34 @@ export function SendBackForm({ taskId }: { taskId: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 w-full rounded-xl text-sm font-bold text-status-critical ring-1 ring-status-critical/30 hover:bg-status-critical/5"
+        className="ds-btn min-h-12 w-full border-[1.5px] border-status-critical/35 text-[15px] tone-critical hover:bg-status-critical/[0.06]"
       >
-        Send back
+        Send back{worker ? ` to ${worker}` : ""}
       </button>
     );
   }
   return (
-    <form action={action} className="space-y-2.5">
+    <form action={action} className="flex flex-col gap-2.5">
+      <label htmlFor={`sendback-${taskId}`} className="text-[13px] font-medium">
+        What still needs doing? {worker ?? "They"} will see this and fix it again.
+      </label>
       <input type="hidden" name="correctiveActionId" value={taskId} />
       <textarea
+        id={`sendback-${taskId}`}
         name="note"
         rows={3}
         required
         maxLength={300}
         autoFocus
-        placeholder="What still needs doing?"
-        className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-sidebar-accent"
+        placeholder="e.g. The photo doesn't show the whole area. Retake it in daylight."
+        className="ds-field min-h-24 resize-y py-2.5"
       />
       {state?.error && <p className="text-sm font-medium text-status-critical">{state.error}</p>}
       <div className="flex gap-2">
-        <button type="button" onClick={() => setOpen(false)} className="min-h-11 flex-1 rounded-xl text-sm font-semibold hover:bg-surface-muted">
+        <button type="button" onClick={() => setOpen(false)} className="ds-btn ds-btn-outline min-h-11 flex-1 text-[15px]">
           Cancel
         </button>
-        <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-status-critical text-sm font-bold text-white disabled:opacity-60">
+        <button type="submit" disabled={pending} className="ds-btn min-h-11 flex-1 bg-status-critical text-[15px] text-white disabled:opacity-60">
           {pending ? "Sending…" : "Send back"}
         </button>
       </div>
