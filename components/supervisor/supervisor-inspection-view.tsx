@@ -4,10 +4,12 @@ import { getCorrectiveAction, getUser } from "@/lib/db";
 import { passRate } from "@/lib/metrics";
 import { countdown, PRIORITY, PRIORITY_DOT, taskTitle } from "@/lib/tasks";
 import { shortDateTime } from "@/lib/format";
+import { ChecklistFollowUp } from "@/components/checklist-followup";
+import { ChecklistResults } from "@/components/checklist-results";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
 import { ReviewPanel } from "@/components/review/review-panel";
 import { Avatar } from "@/components/ui/avatar";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconClock, IconMapPin, IconSparkle, IconX } from "@/components/ui/icons";
+import { IconCheck, IconChevronLeft, IconChevronRight, IconClock, IconMapPin, IconSparkle } from "@/components/ui/icons";
 
 const TONE = { critical: "tone-critical", warning: "tone-warning", neutral: "text-body" } as const;
 
@@ -25,6 +27,7 @@ export function SupervisorInspectionView({
   justSent,
   reported,
   canReview,
+  user,
   now,
 }: {
   inspection: Inspection;
@@ -36,6 +39,7 @@ export function SupervisorInspectionView({
   reported: boolean;
   /** Given the extra "review" right by the admin: confirm, adjust or reject hazards here. */
   canReview: boolean;
+  user: User;
   now: number;
 }) {
   const rate = passRate(i);
@@ -87,6 +91,8 @@ export function SupervisorInspectionView({
         </p>
       </header>
 
+      {!hazardReport && <ChecklistFollowUp inspection={i} user={user} />}
+
       <div className={`grid grid-cols-1 gap-5 sm:gap-6 ${hazardReport ? "max-w-3xl" : "lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"}`}>
         <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
           {findings.length === 0 ? (
@@ -127,34 +133,7 @@ export function SupervisorInspectionView({
           {!hazardReport && i.responses.length > 0 && (
           <section className="wk-card p-4 sm:p-5">
             <h2 className="mb-1 text-base font-semibold">Checklist</h2>
-            <ul className="flex flex-col divide-y divide-border">
-              {i.responses.map((r) => {
-                const item = template?.checklist.find((c) => c.id === r.itemId);
-                const fail = r.value === "fail";
-                return (
-                  <li key={r.itemId} className="flex items-start gap-3 py-2.5">
-                    <span
-                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                      style={{
-                        background: fail
-                          ? "color-mix(in srgb, var(--status-critical) 15%, var(--surface))"
-                          : r.value === "pass"
-                            ? "color-mix(in srgb, var(--status-good) 15%, var(--surface))"
-                            : "var(--surface-muted)",
-                        color: fail ? "var(--status-critical)" : r.value === "pass" ? "var(--status-good)" : "var(--muted-text)",
-                      }}
-                    >
-                      {fail ? <IconX width={11} height={11} strokeWidth={2.6} /> : r.value === "pass" ? <IconCheck width={11} height={11} strokeWidth={2.6} /> : <span className="text-[10px] font-bold">–</span>}
-                    </span>
-                    <span className="min-w-0 text-sm">
-                      <span className={fail ? "font-medium" : "text-body"}>{item?.label ?? "Item"}</span>
-                      {r.value === "na" && <span className="text-muted"> · N/A</span>}
-                      {r.note && <span className="mt-0.5 block text-[13px] text-body">&ldquo;{r.note}&rdquo;</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <ChecklistResults inspection={i} template={template} />
           </section>
           )}
         </aside>

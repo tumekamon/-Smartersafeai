@@ -3,6 +3,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { listTemplates } from "@/lib/db";
 import { accessibleProject } from "@/lib/scope";
+import { ChecklistPicker } from "@/components/checklist-picker";
+import { assetsForTemplate, outOfService } from "@/lib/equipment-status";
 import { InspectionForm } from "@/components/inspection-form";
 import { isPlainWorker } from "@/components/nav-items";
 
@@ -26,9 +28,24 @@ export default async function NewInspectionPage({
 
   // A worker starts checklists from My Day, so that's where back goes (design canvas W05).
   const back = isPlainWorker(user) ? { href: "/dashboard", label: "My Day" } : { href: `/projects/${projectId}`, label: project.shortName };
+  const canLead = getCapabilities(user).canVerifyActions;
+  const templates = listTemplates(user.companyId).filter((t) => t.checklist.length > 0 && (canLead || !t.leadOnly));
+  const template = templates.find((t) => t.id === templateId);
+  const down = template?.equipment ? outOfService(user.companyId, projectId) : undefined;
+  const reason = (tag: string) => down?.get(tag)?.findings.map((f) => f.title).filter((t, n, all) => all.indexOf(t) === n).join(", ");
+  const assets = template ? assetsForTemplate(template, user.companyId, projectId) : [];
+  // Typed-in machines that are out of service have no name: not offered, but still warned about.
+  const machines = [
+    ...assets.map((a) => ({ tag: a.tag, name: a.name, down: reason(a.tag) })),
+    ...[...(down?.keys() ?? [])].filter((tag) => !assets.some((a) => a.tag === tag)).map((tag) => ({ tag, name: "", down: reason(tag) })),
+  ];
   return (
-    <div className="mx-auto max-w-xl">
-      <InspectionForm project={project} templates={listTemplates(user.companyId)} initialTemplateId={templateId} back={back} />
+    <div className="mx-auto max-w-6xl">
+      {template ? (
+        <InspectionForm key={template.id} project={project} template={template} canAssign={getCapabilities(user).canCreateCorrectiveActions} machines={machines} back={back} />
+      ) : (
+        <ChecklistPicker project={project} templates={templates} back={back} />
+      )}
     </div>
   );
 }

@@ -13,13 +13,15 @@ import {
 import { passRate } from "@/lib/metrics";
 import { shortDateTime } from "@/lib/format";
 import type { RiskLevel } from "@/lib/types";
+import { ChecklistFollowUp } from "@/components/checklist-followup";
+import { ChecklistResults } from "@/components/checklist-results";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
 import { ReviewPanel } from "@/components/review/review-panel";
 import { CreateCorrectiveActionForm } from "@/components/create-corrective-action-form";
 import { ScoreRing } from "@/components/viz/score-ring";
 import { Avatar } from "@/components/ui/avatar";
 import { CorrectiveActionStatusBadge, DecisionBadge, InspectionStatusBadge, RiskBadge } from "@/components/ui/badges";
-import { IconCheck, IconMapPin, IconSparkle, IconX } from "@/components/ui/icons";
+import { IconCheck, IconMapPin, IconSparkle } from "@/components/ui/icons";
 import { nowMs } from "@/lib/time";
 import { SupervisorInspectionView } from "@/components/supervisor/supervisor-inspection-view";
 
@@ -64,6 +66,7 @@ export default async function InspectionDetailPage({
         justSent={justSent}
         reported={sp.reported === "1"}
         canReview={caps.canReviewFindings}
+        user={user}
         now={nowMs()}
       />
     );
@@ -78,7 +81,7 @@ export default async function InspectionDetailPage({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-base font-bold">{sp.reported === "1" ? "Hazard reported" : "Inspection sent"}</p>
-            <p className="text-sm text-white/90">{findings.length > 0 ? "A safety manager will review it." : "Nothing needs review."}</p>
+            <p className="text-sm text-white/90">{findings.length === 0 ? "Nothing needs review." : findings.some((f) => f.reviewerDecision === "pending") ? "A safety manager will review it." : caps.canCreateCorrectiveActions ? "Assign the fixes below." : "Your supervisor will assign the fix."}</p>
           </div>
           <Link href="/dashboard" className="flex min-h-11 items-center rounded-xl bg-white/20 px-4 text-sm font-bold">Done</Link>
         </div>
@@ -110,6 +113,8 @@ export default async function InspectionDetailPage({
         </div>
         <InspectionStatusBadge status={inspection.status} />
       </div>
+
+      {!template?.system && <ChecklistFollowUp inspection={inspection} user={user} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-5">
@@ -150,9 +155,9 @@ export default async function InspectionDetailPage({
                       <span className="ml-auto text-xs text-foreground/45">{finding.regulatoryReference}</span>
                     </div>
 
-                    {finding.source === "field" ? (
+                    {finding.source === "field" || finding.source === "checklist" ? (
                       <div className="mt-3 rounded-xl border border-border bg-surface-muted p-3.5">
-                        <p className="text-xs font-semibold text-foreground/60">Reported on site</p>
+                        <p className="text-xs font-semibold text-foreground/60">{finding.source === "checklist" ? "From the checklist" : "Reported on site"}</p>
                         <p className="mt-1.5 text-sm leading-relaxed">{finding.aiExplanation}</p>
                         {finding.photoCheck && (
                           <p className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5 text-sm">
@@ -249,33 +254,7 @@ export default async function InspectionDetailPage({
 
           <section className="card p-5">
             <h2 className="mb-3 text-sm font-semibold">Checklist</h2>
-            <ul className="space-y-3">
-              {inspection.responses.map((r) => {
-                const item = template?.checklist.find((c) => c.id === r.itemId);
-                const fail = r.value === "fail";
-                return (
-                  <li key={r.itemId} className="flex items-start gap-3">
-                    <span
-                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                      style={{
-                        background: fail
-                          ? "color-mix(in srgb, var(--status-critical) 15%, var(--surface))"
-                          : r.value === "pass"
-                            ? "color-mix(in srgb, var(--status-good) 15%, var(--surface))"
-                            : "var(--surface-muted)",
-                        color: fail ? "var(--status-critical)" : r.value === "pass" ? "var(--status-good)" : "var(--status-neutral)",
-                      }}
-                    >
-                      {fail ? <IconX width={12} height={12} /> : r.value === "pass" ? <IconCheck width={12} height={12} /> : <span className="text-[9px] font-bold">–</span>}
-                    </span>
-                    <span className="min-w-0 text-sm">
-                      <span className={fail ? "font-medium" : "text-foreground/75"}>{item?.label}</span>
-                      {r.note && <span className="mt-0.5 block text-xs text-foreground/45">{r.note}</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <ChecklistResults inspection={inspection} template={template} />
           </section>
         </aside>
       </div>

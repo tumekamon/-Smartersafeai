@@ -39,12 +39,12 @@ import type {
  * Cached on `globalThis` so dev-mode module reloads don't reseed it.
  */
 
-const globalForStore = globalThis as unknown as { __smartsafeStoreV12?: Store };
+const globalForStore = globalThis as unknown as { __smartsafeStoreV14?: Store };
 
-export const store: Store = globalForStore.__smartsafeStoreV12 ?? buildSeed(new Date());
+export const store: Store = globalForStore.__smartsafeStoreV14 ?? buildSeed(new Date());
 
-if (!globalForStore.__smartsafeStoreV12) {
-  globalForStore.__smartsafeStoreV12 = store;
+if (!globalForStore.__smartsafeStoreV14) {
+  globalForStore.__smartsafeStoreV14 = store;
 }
 
 function nextId(prefix: string) {
@@ -403,6 +403,8 @@ export function createInspection(input: {
   location: SiteLocation;
   responses: ChecklistResponse[];
   evidence: Evidence[];
+  details?: Record<string, string>;
+  assetTag?: string;
 }): Inspection {
   const now = new Date();
   const inspection: Inspection = {
@@ -416,6 +418,8 @@ export function createInspection(input: {
     status: "submitted",
     responses: input.responses,
     evidence: input.evidence,
+    details: input.details,
+    assetTag: input.assetTag,
     findingIds: [],
   };
   store.inspections.push(inspection);
@@ -427,6 +431,13 @@ export function addFindingToInspection(inspectionId: string, finding: Finding) {
   if (!inspection) return;
   store.findings.push(finding);
   inspection.findingIds.push(finding.id);
+}
+
+export function acknowledgeInspection(inspectionId: string, userId: string) {
+  const inspection = getInspection(inspectionId);
+  if (!inspection || inspection.acknowledgedById) return;
+  inspection.acknowledgedById = userId;
+  inspection.acknowledgedAt = new Date().toISOString();
 }
 
 export function markInspectionReviewed(inspectionId: string) {

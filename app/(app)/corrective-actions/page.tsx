@@ -2,7 +2,7 @@ import Link from "next/link";
 import { WorkTabs } from "@/components/work-tabs";
 import { getCurrentUser } from "@/lib/dal";
 import { workingSite, workingSiteIds, workingSites } from "@/lib/site-focus";
-import { tasksOnly } from "@/lib/tasks";
+import { isOwnFix, tasksOnly } from "@/lib/tasks";
 import { WorkerTasks } from "@/components/tasks/worker-tasks";
 import { SupervisorFixes } from "@/components/supervisor/supervisor-fixes";
 import { sitesFor } from "@/lib/scope";
@@ -113,7 +113,7 @@ export default async function CorrectiveActionsPage({
     const mine = a.assignedToId === user.id;
     const ok =
       (n.next === "completed" && caps.canCompleteOwnActions && (mine || caps.canVerifyActions)) ||
-      (n.next === "verified" && caps.canVerifyActions) ||
+      (n.next === "verified" && caps.canVerifyActions && !isOwnFix(a, user.id)) ||
       (n.next === "closed" && caps.canCloseActions);
     return ok && !caps.isReadOnly ? n : null;
   };

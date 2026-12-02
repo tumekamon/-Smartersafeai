@@ -1,3 +1,4 @@
+import { CHECKLIST_LIBRARY } from "@/lib/checklist-library";
 import "server-only";
 import { CHECK_IN_PPE, checkInDay, distanceMeters } from "@/lib/check-in";
 import type {
@@ -229,6 +230,7 @@ const TEMPLATES: InspectionTemplate[] = [
     id: "t_scissor_lift",
     companyId: "co_besco",
     name: "Scissor Lift Pre-Use Inspection",
+    equipment: "scissor_lift",
     evidenceRequirement: "disabled",
     aiAnalysisEnabled: false,
     checklist: [
@@ -346,7 +348,7 @@ export function buildSeed(now: Date): Store {
       name: "BESCO Electric",
       primaryColor: "#0F4C81", // SmartSafe safety blue (design canvas)
       heroImage: "/bg-hero.jpg",
-      hazardCategories: ["Electrical", "PPE", "Fall Protection", "Housekeeping", "Egress", "Fire Protection", "Equipment"],
+      hazardCategories: ["Electrical", "PPE", "Fall Protection", "Housekeeping", "Egress", "Fire Protection", "Equipment", "Excavation", "Cranes & Lifting"],
       incidentFields: [
         { id: "if_weather", label: "Weather at the time", kind: "choice", options: ["Clear", "Rain", "Wind", "Heat"], required: false },
         { id: "if_barricaded", label: "Was the area made safe and barricaded?", kind: "yesno", required: true },
@@ -1381,14 +1383,19 @@ export function buildSeed(now: Date): Store {
     companies,
     users,
     projects,
-    templates: [...TEMPLATES, hazardTemplate],
+    templates: [...TEMPLATES, ...CHECKLIST_LIBRARY, hazardTemplate],
     inspections,
     findings,
     correctiveActions,
     certifications,
     permits,
     ppeItems,
-    assets,
+    // Added after the generated history so it stays the same.
+    assets: [
+      ...assets.map((a) => ({ ...a, category: "Scissor lift" })),
+      { id: "a_fl01", tag: "FL-01", name: "Forklift 5,000 lb", projectId: "p_markey", category: "Forklift" },
+      { id: "a_tl01", tag: "TL-01", name: "Telehandler", projectId: "p_lex_medical", category: "Telehandler" },
+    ],
     gcNotices,
     incidents,
     checkIns,

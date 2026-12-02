@@ -16,6 +16,7 @@ import {
 import { accessibleProject, worksOnSite } from "@/lib/scope";
 import { visibleTask } from "@/lib/task-access";
 import type { CorrectiveAction, CorrectiveActionStatus, HazardCategory, RiskLevel } from "@/lib/types";
+import { isOwnFix } from "@/lib/tasks";
 import { windowById } from "@/lib/fix-window";
 
 export type TaskFormState = { error?: string } | undefined;
@@ -109,6 +110,8 @@ export async function updateCorrectiveActionStatusAction(formData: FormData) {
   const actionProject = getProject(action.projectId);
   if (!actionProject || actionProject.companyId !== user.companyId) return;
   if (!accessibleProject(user, action.projectId)) return;
+
+  if (status === "verified" && isOwnFix(action, user.id)) throw new Error("Someone else has to approve a fix you did.");
 
   const allowed =
     (status === "verified" && capabilities.canVerifyActions && action.status === "completed") ||

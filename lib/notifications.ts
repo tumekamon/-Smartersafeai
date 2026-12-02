@@ -1,9 +1,20 @@
 import "server-only";
-import { getInboxSeen, getProject, listCertificationRecords, listCheckIns, listCorrectiveActions } from "@/lib/db";
+import {
+  getInboxSeen,
+  getProject,
+  getTemplate,
+  getUser,
+  listCertificationRecords,
+  listCheckIns,
+  listCorrectiveActions,
+  listFindingsForInspection,
+  listInspections,
+} from "@/lib/db";
 import { certificationSlots } from "@/lib/certifications";
 import { checkInDay } from "@/lib/check-in";
 import { myReports } from "@/lib/my-reports";
-import { accessibleProject } from "@/lib/scope";
+import { accessibleProject, isSiteScoped, sitesFor } from "@/lib/scope";
+import { outOfService } from "@/lib/equipment-status";
 import { daysLeft, PRIORITY, taskTitle } from "@/lib/tasks";
 import type { User } from "@/lib/types";
 
@@ -15,7 +26,7 @@ export type NoticeTone = "critical" | "warning" | "good" | "info";
 export type Notice = {
   id: string;
   tone: NoticeTone;
-  kind: "task" | "check-in" | "certificate" | "report";
+  kind: "task" | "check-in" | "certificate" | "report" | "checklist";
   title: string;
   body?: string;
   href: string;
@@ -123,7 +134,12 @@ export function noticesFor(user: User, now = Date.now()): Notice[] {
       continue;
     }
     const f = r.finding;
-    if (f.reviewedAt && recent(f.reviewedAt)) {
+    if (f.source === "checklist") {
+      // It skips review, so the news is who has been given the fix.
+      if (r.fix && r.fix.task.assignedToId !== user.id && r.fix.task.assignedById !== user.id && recent(r.fix.task.createdAt)) {
+        out.push({ id: `chk-fix-${f.id}`, tone: "info", kind: "report", title: `Fix assigned: ${f.title}`, body: `${r.fix.assignee?.firstName ?? "Someone"} has been given it, from your checklist.`, href, at: r.fix.task.createdAt });
+      }
+    } else if (f.reviewedAt && recent(f.reviewedAt)) {
       out.push(
         r.stage === "not_taken"
           ? { id: `rep-${f.id}`, tone: "info", kind: "report", title: "Your hazard report was reviewed", body: f.overrideReason ?? "No fix was needed this time. Thanks for reporting it.", href, at: f.reviewedAt }
@@ -133,6 +149,43 @@ export function noticesFor(user: User, now = Date.now()): Notice[] {
     const done = r.fix?.task.verifiedAt;
     if (r.stage === "fixed" && done && recent(done)) {
       out.push({ id: `rep-fixed-${f.id}`, tone: "good", kind: "report", title: "A hazard you reported is fixed", body: f.title, href, at: done });
+    }
+  }
+
+  // Checklists -----------------------------------------------------------------
+  const lead = user.role === "SUPERVISOR" && !user.readOnly;
+  for (const i of listInspections(user.companyId)) {
+    const template = getTemplate(i.templateId);
+    if (!template || template.system) continue;
+    const site = isSiteScoped(user) ? accessibleProject(user, i.projectId) : undefined;
+    if (!site) continue;
+    if (i.inspectorId === user.id) {
+      const by = i.acknowledgedById ? getUser(i.acknowledgedById) : undefined;
+      if (by && i.acknowledgedAt && recent(i.acknowledgedAt)) {
+        out.push({ id: `chk-ok-${i.id}`, tone: "good", kind: "checklist", title: `${by.firstName} reviewed your checklist`, body: `${template.name} · ${site.shortName}`, href: `/inspections/${i.id}`, at: i.acknowledgedAt });
+      }
+    } else if (lead && Date.parse(i.submittedAt) > now - 7 * DAY) {
+      const bad = listFindingsForInspection(i.id);
+      if (!bad.length) continue;
+      const critical = bad.filter((f) => f.riskLevel === "critical");
+      const who = getUser(i.inspectorId);
+      out.push({
+        id: `chk-fail-${i.id}`,
+        tone: critical.length ? "critical" : "warning",
+        kind: "checklist",
+        title: critical.length ? `Critical: ${critical[0].title}` : `${bad.length} failed ${bad.length === 1 ? "check" : "checks"}: ${bad[0].title}`,
+        body: `${template.name}${i.assetTag ? ` · ${i.assetTag}` : ""} · ${site.shortName} · by ${who ? `${who.firstName} ${who.lastName}` : "crew"}`,
+        href: `/inspections/${i.id}`,
+        at: i.submittedAt,
+      });
+    }
+  }
+
+  // Machines nobody on the site may use ----------------------------------------
+  for (const site of isSiteScoped(user) ? sitesFor(user) : []) {
+    for (const d of outOfService(user.companyId, site.id).values()) {
+      if (lead || d.inspection.inspectorId === user.id || !recent(d.inspection.submittedAt)) continue;
+      out.push({ id: `down-${site.id}-${d.tag}`, tone: "critical", kind: "checklist", title: `Do not use ${d.tag}`, body: `${d.findings[0].title} · ${site.shortName}`, href: `/inspections/${d.inspection.id}`, at: d.inspection.submittedAt });
     }
   }
 

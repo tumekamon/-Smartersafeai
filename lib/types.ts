@@ -176,7 +176,17 @@ export type ChecklistItem = {
   id: string;
   label: string;
   hazard: HazardProfile;
+  /** Heading the item sits under on a long checklist. */
+  section?: string;
+  /** The whole section may be marked "Not on site". */
+  sectionOptional?: boolean;
 };
+
+/** Which answer buttons a checklist shows (lib/checklist-answers.ts). */
+export type AnswerScale = "passfail" | "condition" | "rating";
+
+/** How often a checklist is run. Missing means daily. */
+export type ChecklistCadence = "daily" | "before_use" | "weekly" | "as_needed";
 
 export type InspectionTemplate = {
   id: string;
@@ -185,6 +195,15 @@ export type InspectionTemplate = {
   evidenceRequirement: EvidenceRequirement;
   aiAnalysisEnabled: boolean;
   checklist: ChecklistItem[];
+  description?: string;
+  cadence?: ChecklistCadence;
+  answerScale?: AnswerScale;
+  /** Only supervisors and safety run it (weekly walk, audit, competent-person checks). */
+  leadOnly?: boolean;
+  /** Run on one machine: the form asks which, and a serious failure takes it out of service. */
+  equipment?: "scissor_lift" | "other";
+  /** Details asked before the checks (equipment number, soil type). */
+  fields?: IncidentField[];
   /** Built-in template (e.g. quick hazard reports): hidden from pickers and settings. */
   system?: boolean;
 };
@@ -194,6 +213,8 @@ export type ChecklistResponseValue = "pass" | "fail" | "na";
 export type ChecklistResponse = {
   itemId: string;
   value: ChecklistResponseValue;
+  /** Exact answer picked, e.g. "missing" (lib/checklist-answers.ts). */
+  grade?: string;
   note?: string;
 };
 
@@ -253,6 +274,11 @@ export type Inspection = {
   evidence: Evidence[];
   findingIds: string[];
   assetTag?: string;
+  /** Supervisor or safety confirmed they looked at a checklist with failures. */
+  acknowledgedById?: string;
+  acknowledgedAt?: string;
+  /** Answers to the template's fields, keyed by field id. */
+  details?: Record<string, string>;
 };
 
 export type CorrectiveActionStatus = "open" | "completed" | "verified" | "closed";

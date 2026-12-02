@@ -66,7 +66,7 @@ export function WorkerDashboard({ user, site }: { user: User; site?: Project }) 
       .filter((i) => i.inspectorId === user.id && i.projectId === site?.id && checkInDay(Date.parse(i.submittedAt)) === today)
       .map((i) => i.templateId)
   );
-  const checklists = listTemplates(user.companyId).slice(0, 4);
+  const checklists = listTemplates(user.companyId).filter((t) => (t.cadence ?? "daily") === "daily" && !t.leadOnly).slice(0, 4);
   const reports = myReports(user).filter((r) => r.site.id === site?.id);
 
   const longDate = new Date(now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
