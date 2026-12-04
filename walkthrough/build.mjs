@@ -1,5 +1,5 @@
 // Builds the walkthrough script PDF from content.mjs and the captured screens.
-// 1) start the app and run capture.mjs (screens), 2) node docs/demo-script/build.mjs
+// 1) start the app and run capture.mjs (screens), 2) node walkthrough/build.mjs
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,7 +9,7 @@ import { faq, flow, glossary, meta, parts, roles, rules } from "./content.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const img = (name) => pathToFileURL(path.join(here, "shots", `${name}.jpg`)).href;
+const img = (name) => pathToFileURL(path.join(here, "screenshots", `${name}.jpg`)).href;
 let commit = "";
 try { commit = execSync("git rev-parse --short HEAD", { cwd: here }).toString().trim(); } catch {}
 const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -25,7 +25,7 @@ let n = 0;
 const missing = [];
 const screen = (s, phone) => {
   n += 1;
-  if (!fs.existsSync(path.join(here, "shots", `${s.shot}.jpg`))) missing.push(s.shot);
+  if (!fs.existsSync(path.join(here, "screenshots", `${s.shot}.jpg`))) missing.push(s.shot);
   const [roleLabel, roleColor] = ROLE[s.who] ?? ROLE.all;
   const actions = s.do?.length ? `<div class="do"><span class="tag">Do</span><ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join("")}</ol></div>` : "";
   const points = s.points?.length ? `<div class="points"><span class="tag tag-point">Point out</span><ul>${s.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>` : "";
@@ -180,7 +180,7 @@ ${faq.map(([q, a]) => `<div class="qa"><b>${esc(q)}</b><p>${esc(a)}</p></div>`).
 
 <h2 class="plain" id="glossary">Glossary</h2>
 <table><tbody>${glossary.map(([t, d]) => `<tr><td style="width:42mm"><b>${esc(t)}</b></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table>
-<p class="note">Screens in this script were captured from the app${commit ? ` (version ${esc(commit)})` : ""} with fresh demo data. To refresh them after the app changes: start the app, run <code>node docs/demo-script/capture.mjs</code>, then <code>node docs/demo-script/build.mjs</code>.</p>
+<p class="note">Screens in this script were captured from the app${commit ? ` (version ${esc(commit)})` : ""} with fresh demo data. To refresh them after the app changes: start the app, run <code>node walkthrough/capture.mjs</code>, then <code>node walkthrough/build.mjs</code>.</p>
 </body></html>`;
 
 if (missing.length) console.log("Missing screenshots:", missing.join(", "));

@@ -1,6 +1,6 @@
 // The walkthrough script: every screen, what to do, what to say, what to point at.
-// Edit here, then rebuild the PDF: node docs/demo-script/build.mjs
-// Screens are captured by capture.mjs into shots/<name>.jpg.
+// Edit here, then rebuild the PDF: node walkthrough/build.mjs
+// Screens are captured by capture.mjs into screenshots/<name>.jpg.
 
 export const meta = {
   title: "SmartSafe",

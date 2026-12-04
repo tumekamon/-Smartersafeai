@@ -1,6 +1,6 @@
 // Captures every screen of the demo, in story order, on fresh demo data.
-// Start the app first (pnpm build && pnpm start), then: node docs/demo-script/capture.mjs
-// Writes shots/<name>.jpg and text/<name>.txt (the screen's words, for the narration).
+// Start the app first (pnpm build && pnpm start), then: node walkthrough/capture.mjs
+// Writes screenshots/<name>.jpg and screen-text/<name>.txt (the screen's words, for the narration).
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.BASE_URL || "http://localhost:3000";
-const SHOTS = path.join(here, "shots");
-const TEXT = path.join(here, "text");
+const SHOTS = path.join(here, "screenshots");
+const TEXT = path.join(here, "screen-text");
 fs.rmSync(SHOTS, { recursive: true, force: true });
 fs.rmSync(TEXT, { recursive: true, force: true });
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -178,7 +178,7 @@ await step("run checklist with one failure", async () => {
   }
   // This checklist requires a photo of what was found.
   const photo = page.locator('input[type="file"][name="evidence"]');
-  if (await photo.count()) { await photo.first().setInputFiles(path.join(here, "..", "..", "public", "p_louisville.jpg")); await page.waitForTimeout(1200); }
+  if (await photo.count()) { await photo.first().setInputFiles(path.join(here, "..", "public", "p_louisville.jpg")); await page.waitForTimeout(1200); }
 });
 await shot("59-sup-checklist-filled");
 await step("finish checklist", async () => { await page.locator('main form button[type="submit"]').click(); await settle(1500); });
@@ -189,7 +189,7 @@ await login("worker");
 const task = (await db()).correctiveActions.find((a) => a.findingId === kevinsFinding?.id);
 await go(`/corrective-actions/${task?.id}`); await shot("61-worker-new-task");
 await step("attach proof", async () => {
-  await page.locator('input[type="file"]').first().setInputFiles(path.join(here, "..", "..", "public", "p_markey.jpg"));
+  await page.locator('input[type="file"]').first().setInputFiles(path.join(here, "..", "public", "p_markey.jpg"));
   await page.waitForTimeout(1200);
   await page.locator("textarea").first().fill("Cleared the offcuts to the skip and taped off the landing edge");
 });
