@@ -65,6 +65,15 @@ What is stored (types in `lib/types.ts`):
 The "AI" is also simulated (`lib/mock-ai.ts`): failed checklist items become findings, and photo
 checks on hazard reports are labelled "simulated" until a real vision model is connected.
 
+## Client walkthrough script
+
+[`docs/demo-script/SmartSafe-Walkthrough-Script.pdf`](docs/demo-script/SmartSafe-Walkthrough-Script.pdf) takes a
+client through the whole system, screen by screen, for every role: what to click, what to say and what
+to point out, with the roles, the core flow, and likely questions with answers. Anyone can present it.
+
+To refresh it after the app changes: start the app, then `node docs/demo-script/capture.mjs` (screenshots)
+and `node docs/demo-script/build.mjs` (the PDF). The words live in `docs/demo-script/content.mjs`.
+
 ## Testing it end to end
 
 The `e2e/` folder drives the real app in a browser and checks it for every role: every page and

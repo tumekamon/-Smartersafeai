@@ -87,7 +87,7 @@ export function MobileNav({
           className={tabClass(active || open)}
         >
           <item.Icon width={22} height={22} strokeWidth={1.8} />
-          Menu
+          More
           {badge(menuBadge)}
         </button>
       );
@@ -124,12 +124,12 @@ export function MobileNav({
       </nav>
 
       {menu && open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="More">
           <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setOpen(false)} className="absolute inset-0 bg-ink/55 animate-[fade-in_150ms_ease-out]" />
           <div className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-3xl bg-background shadow-2xl animate-[sheet-up_220ms_cubic-bezier(0.2,0.8,0.2,1)]">
             <div className="flex items-center justify-between px-5 pb-2 pt-3">
               <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-foreground/20" />
-              <h2 className="disp mt-3 text-[26px] leading-none">Menu</h2>
+              <h2 className="disp mt-3 text-[26px] leading-none">More</h2>
               <button
                 ref={closeRef}
                 type="button"
