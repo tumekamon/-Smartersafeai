@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { User } from "@/lib/types";
 import type { Capabilities } from "@/lib/authz";
-import { listCorrectiveActions, listFindings, listInspections } from "@/lib/db";
+import { listCorrectiveActions, listInspections } from "@/lib/db";
 import { nowMs } from "@/lib/time";
 import { weekStart, isChecklist } from "@/lib/metrics";
 import { siteIdsFor } from "@/lib/scope";

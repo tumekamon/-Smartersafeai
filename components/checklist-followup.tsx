@@ -35,7 +35,7 @@ export function ChecklistFollowUp({ inspection: i, user }: { inspection: Inspect
         </p>
       ) : (
         canAck && (
-          <form action={acknowledgeInspectionAction} className="wk-card flex flex-wrap items-center gap-3 p-4">
+          <form action={acknowledgeInspectionAction} className="wk-card flex flex-wrap items-center gap-3 p-4 print:hidden">
             <input type="hidden" name="inspectionId" value={i.id} />
             <p className="min-w-0 flex-1 text-sm text-body">This checklist has failures. Confirm you have looked at them.</p>
             <button type="submit" className="ds-btn ds-btn-outline min-h-11 px-5 text-[15px]">

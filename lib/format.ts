@@ -33,3 +33,18 @@ export function greeting(now = new Date()) {
 export function currency(value: number) {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 }
+
+/** A date ("2026-12-04") and time ("14:30") typed on this device, as a moment; undefined if not valid. */
+export function parseLocalDateTime(date: FormDataEntryValue | null, time: FormDataEntryValue | null): Date | undefined {
+  const d = String(date ?? "");
+  const t = String(time ?? "") || "00:00";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(t)) return undefined;
+  const at = new Date(`${d}T${t}`);
+  return Number.isNaN(at.getTime()) ? undefined : at;
+}
+
+/** Today's date and the current time on this device, for date/time inputs. */
+export function localDateTimeParts(at = new Date()): { date: string; time: string } {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return { date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`, time: `${pad(at.getHours())}:${pad(at.getMinutes())}` };
+}

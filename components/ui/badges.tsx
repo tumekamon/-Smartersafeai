@@ -1,3 +1,4 @@
+import { INCIDENT_TYPE_LABEL } from "@/lib/incident-types";
 import type {
   CorrectiveActionStatus,
   IncidentStatus,
@@ -78,13 +79,6 @@ export function IncidentStatusBadge({ status }: { status: IncidentStatus }) {
   return <Badge tone={incidentStatusTone[status]} label={status} />;
 }
 
-const incidentTypeLabels: Record<IncidentType, string> = {
-  near_miss: "Near miss",
-  first_aid: "First aid",
-  recordable: "Recordable",
-  property_damage: "Property damage",
-  illness: "Illness",
-};
 
 const incidentTypeTone: Record<IncidentType, Tone> = {
   near_miss: "info",
@@ -95,5 +89,5 @@ const incidentTypeTone: Record<IncidentType, Tone> = {
 };
 
 export function IncidentTypeBadge({ type }: { type: IncidentType }) {
-  return <Badge tone={incidentTypeTone[type]} label={incidentTypeLabels[type]} />;
+  return <Badge tone={incidentTypeTone[type]} label={INCIDENT_TYPE_LABEL[type]} />;
 }

@@ -1,3 +1,4 @@
+import { INCIDENT_TYPE_LABEL } from "@/lib/incident-types";
 import {
   getProject,
   getUser,
@@ -19,13 +20,6 @@ import { siteIdsFor } from "@/lib/scope";
 const DAY = 86_400_000;
 export const REPORT_PERIODS = [7, 30, 90] as const;
 
-const INCIDENT_LABEL: Record<IncidentType, string> = {
-  near_miss: "Near miss",
-  first_aid: "First aid",
-  recordable: "Recordable",
-  property_damage: "Property damage",
-  illness: "Illness",
-};
 
 export function buildReport(user: User, projectId: string | undefined, days: number) {
   const now = nowMs();
@@ -81,11 +75,11 @@ export function buildReport(user: User, projectId: string | undefined, days: num
     },
     byRisk,
     categories,
-    incidentsByType: (Object.keys(INCIDENT_LABEL) as IncidentType[])
-      .map((t) => ({ type: INCIDENT_LABEL[t], count: incidents.filter((i) => i.type === t).length }))
+    incidentsByType: (Object.keys(INCIDENT_TYPE_LABEL) as IncidentType[])
+      .map((t) => ({ type: INCIDENT_TYPE_LABEL[t], count: incidents.filter((i) => i.type === t).length }))
       .filter((x) => x.count > 0),
     openHighRisk,
-    incidents: incidents.map((i) => ({ incident: i, site: getProject(i.projectId)?.shortName ?? "", type: INCIDENT_LABEL[i.type] })),
+    incidents: incidents.map((i) => ({ incident: i, site: getProject(i.projectId)?.shortName ?? "", type: INCIDENT_TYPE_LABEL[i.type] })),
     findings: findings.map((f) => ({ finding: f, site: getProject(f.projectId)?.shortName ?? "" })),
   };
 }

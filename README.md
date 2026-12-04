@@ -65,7 +65,28 @@ What is stored (types in `lib/types.ts`):
 The "AI" is also simulated (`lib/mock-ai.ts`): failed checklist items become findings, and photo
 checks on hazard reports are labelled "simulated" until a real vision model is connected.
 
+## Testing it end to end
+
+The `e2e/` folder drives the real app in a browser and checks it for every role: every page and
+link, the localStorage database, every form, the main flows, incidents, that all pages agree on
+shared numbers, and that no page shows broken values.
+
+```bash
+pnpm build && pnpm start      # in one terminal
+pnpm test:e2e                 # in another: about 25 minutes, prints a pass/fail summary
+pnpm test:e2e incident flow   # or just some suites
+```
+
+It uses Microsoft Edge by default (`BROWSER=chrome` or `BROWSER=chromium` to change, `BASE_URL`
+for another address). Results and screenshots go to `e2e/out/` (not committed). Run it before
+every demo.
+
 ## How things work
+
+- **Incidents**: each one records when it happened (date and time) and, once looked into, the
+  investigation: when, by whom, the root cause and what will stop it happening again. An incident
+  can't be closed until it has been investigated. Its page prints as a report (Print / Save PDF),
+  as do inspections. Managers see open incidents, incident types and property damage on Home.
 
 - [Checklists](docs/checklists.md): running one, failed checks, alerts, machines marked "Do not use"
 - [Tasks and fixes](docs/tasks.md)

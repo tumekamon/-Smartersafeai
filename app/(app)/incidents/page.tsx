@@ -117,7 +117,9 @@ export default function IncidentsPage({
                       <IncidentTypeBadge type={incident.type} />
                       {incident.oshaRecordable && <span className="badge badge-critical">OSHA recordable</span>}
                     </div>
-                    <h3 className="mt-2 text-[15px] font-semibold leading-snug">{incident.description}</h3>
+                    <h3 className="mt-2 text-[15px] font-semibold leading-snug">
+                      <Link href={`/incidents/${incident.id}`} className="hover:underline">{incident.description}</Link>
+                    </h3>
                     <p className="mt-1 flex items-center gap-1 text-xs text-foreground/50">
                       <IconMapPin width={11} height={11} />
                       {project?.shortName} · {incident.location.level} {incident.location.zone}
@@ -148,12 +150,20 @@ export default function IncidentsPage({
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs text-foreground/55">
                     {reporter && <Avatar person={reporter} size={20} />}
-                    Reported by {reporter?.firstName} · {shortDateTime(incident.reportedAt)}
+                    Happened {shortDateTime(incident.occurredAt ?? incident.reportedAt)} · reported by {reporter?.firstName}
                     {incident.lostTimeDays > 0 && <span className="font-medium tone-critical"> · {incident.lostTimeDays}d lost time</span>}
                   </span>
                 </div>
 
-                {step && (
+                {step && step.next === "closed" && !incident.investigation ? (
+                  <Link
+                    href={`/incidents/${incident.id}`}
+                    className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-surface-muted text-sm font-bold transition-colors hover:bg-sidebar-accent hover:text-white"
+                  >
+                    Record the investigation
+                    <IconArrowRight width={16} height={16} />
+                  </Link>
+                ) : step && (
                   <form action={updateIncidentStatusAction} className="mt-3">
                     <input type="hidden" name="incidentId" value={incident.id} />
                     <input type="hidden" name="status" value={step.next} />

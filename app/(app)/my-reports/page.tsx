@@ -1,5 +1,6 @@
 "use client";
 
+import { INCIDENT_TYPE_LABEL } from "@/lib/incident-types";
 import { use } from "react";
 import Link from "next/link";
 import type { ComponentType, SVGProps } from "react";
@@ -30,13 +31,6 @@ const INCIDENT_STAGE = {
   investigating: { label: "Investigating", tag: "ds-tag-warn" },
   closed: { label: "Closed", tag: "ds-tag-good" },
 } as const;
-const INCIDENT_TYPE: Record<string, string> = {
-  near_miss: "Near miss",
-  first_aid: "First aid",
-  recordable: "Injury",
-  property_damage: "Property damage",
-  illness: "Illness",
-};
 
 const name = (p?: { firstName: string; lastName: string }) => (p ? `${p.firstName} ${p.lastName}` : undefined);
 const titleOf = (r: MyReport) => (r.kind === "hazard" ? r.finding.title : r.incident.description);
@@ -266,7 +260,7 @@ function Row({ report: r, now, selected, explicit, href }: { report: MyReport; n
               <span>{r.finding.hazardCategory}</span>
             </>
           ) : (
-            <span className="ds-tag ds-tag-neutral">{INCIDENT_TYPE[r.incident.type] ?? "Incident"}</span>
+            <span className="ds-tag ds-tag-neutral">{INCIDENT_TYPE_LABEL[r.incident.type] ?? "Incident"}</span>
           )}
           <span className="inline-flex items-center gap-1">
             <IconMapPin width={12} height={12} />
@@ -293,7 +287,7 @@ function Detail({ report: r, now, closeHref, userId }: { report: MyReport; now: 
       </Link>
       <header className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <span className="eyebrow">{r.kind === "hazard" ? `Hazard · ${r.finding.hazardCategory}` : `Incident · ${INCIDENT_TYPE[r.incident.type] ?? ""}`}</span>
+          <span className="eyebrow">{r.kind === "hazard" ? `Hazard · ${r.finding.hazardCategory}` : `Incident · ${INCIDENT_TYPE_LABEL[r.incident.type] ?? ""}`}</span>
           <span className={`ds-tag ${s.tag}`}>{s.label}</span>
         </div>
         <h2 className="text-lg font-semibold leading-snug">{titleOf(r)}</h2>

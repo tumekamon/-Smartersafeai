@@ -7,14 +7,10 @@ import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { workingPeople, workingSites } from "@/lib/site-focus";
 import { reportIncidentAction } from "@/lib/actions/incidents";
+import { localDateTimeParts } from "@/lib/format";
+import { INCIDENT_TYPES, INCIDENT_TYPE_LABEL } from "@/lib/incident-types";
 
-const TYPES: { value: string; label: string }[] = [
-  { value: "near_miss", label: "Near miss" },
-  { value: "first_aid", label: "First aid" },
-  { value: "recordable", label: "Recordable injury" },
-  { value: "property_damage", label: "Property damage" },
-  { value: "illness", label: "Illness" },
-];
+const TYPES = INCIDENT_TYPES.map((value) => ({ value, label: INCIDENT_TYPE_LABEL[value] }));
 
 export default function NewIncidentPage() {
   const user = useCurrentUser();
@@ -23,6 +19,7 @@ export default function NewIncidentPage() {
   const projects = workingSites(user);
   const fields = getCompany(user.companyId)?.incidentFields ?? [];
   const people = workingPeople(user).sort((a, b) => a.lastName.localeCompare(b.lastName));
+  const now = localDateTimeParts();
   if (projects.length === 0) {
     return (
       <div className="max-w-2xl space-y-6">
@@ -63,6 +60,18 @@ export default function NewIncidentPage() {
             </select>
           </label>
         </div>
+
+        <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <legend className="mb-1.5 text-sm font-bold text-foreground/80">When did it happen?</legend>
+          <label className="block text-sm">
+            <span className="mb-1.5 block text-foreground/60">Date</span>
+            <input type="date" name="occurredDate" required defaultValue={now.date} max={now.date} className="w-full min-h-12 rounded-xl border border-border bg-surface px-3 py-2.5 text-[15px] outline-none focus:border-sidebar-accent" />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1.5 block text-foreground/60">Time</span>
+            <input type="time" name="occurredTime" required defaultValue={now.time} className="w-full min-h-12 rounded-xl border border-border bg-surface px-3 py-2.5 text-[15px] outline-none focus:border-sidebar-accent" />
+          </label>
+        </fieldset>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block text-sm">

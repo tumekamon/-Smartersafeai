@@ -17,6 +17,7 @@ export type ManagerSectionId =
   | "heatmap"
   | "activity"
   | "compliance"
+  | "incidents"
   | "projects";
 
 export type WorkerSectionId = "hazard" | "tiles" | "inspect" | "tasks" | "certs" | "recent";
@@ -41,6 +42,7 @@ export const MANAGER_SECTIONS: { id: ManagerSectionId; label: string }[] = [
   { id: "heatmap", label: "Where findings happen (heat map)" },
   { id: "activity", label: "Live activity" },
   { id: "compliance", label: "Compliance summary" },
+  { id: "incidents", label: "Incidents (open, types, property damage)" },
   { id: "projects", label: "Project health" },
 ];
 

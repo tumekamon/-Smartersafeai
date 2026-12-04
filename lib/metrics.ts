@@ -13,10 +13,13 @@ import {
   listPpeItems,
   listProjects,
   getInspection,
+  getCorrectiveAction,
+  listIncidents,
 } from "@/lib/db";
 import type {
   CorrectiveAction,
   Finding,
+  Incident,
   HazardCategory,
   Inspection,
   Permit,
@@ -162,11 +165,25 @@ export function riskLevelFromScore(score: number): RiskLevel {
 
 export type HeatCell = { level: string; zone: string; count: number; critical: number };
 
-export function heatmap(companyId: string, projectId: string, days = 30): { levels: string[]; zones: string[]; cells: HeatCell[]; max: number } {
+/**
+ * A finding still waiting on someone: not a false alarm, and not yet fixed and approved
+ * (no fix assigned, or its fix is open or waiting for sign-off).
+ */
+export function isOpenFinding(f: Finding): boolean {
+  if (f.reviewerDecision === "rejected") return false;
+  if (!f.correctiveActionId) return true;
+  const fix = getCorrectiveAction(f.correctiveActionId);
+  return !fix || fix.status === "open" || fix.status === "completed";
+}
+
+/** Findings per level and zone: from the last `days` days, or (`openOnly`) every one still open. */
+export function heatmap(companyId: string, projectId: string, days = 30, openOnly = false): { levels: string[]; zones: string[]; cells: HeatCell[]; max: number } {
   const project = getProject(projectId);
   if (!project) return { levels: [], zones: [], cells: [], max: 0 };
   const cutoff = Date.now() - days * DAY;
-  const findings = listFindings(companyId).filter((f) => f.projectId === projectId && t(f.createdAt) >= cutoff && f.reviewerDecision !== "rejected");
+  const findings = listFindings(companyId).filter(
+    (f) => f.projectId === projectId && (openOnly ? isOpenFinding(f) : t(f.createdAt) >= cutoff && f.reviewerDecision !== "rejected")
+  );
   const cells: HeatCell[] = [];
   let max = 0;
   for (const level of project.levels) {
@@ -629,4 +646,29 @@ export function hotspots(companyId: string, projectId?: string, limit = 4, days 
     out.push({ project, level, zone, count: list.length, high: list.filter((f) => f.riskLevel === "high" || f.riskLevel === "critical").length, dominant });
   }
   return out.sort((a, b) => b.count - a.count).slice(0, limit);
+}
+
+// --- Incidents ---------------------------------------------------------------
+
+/**
+ * The incident picture for a manager (Nov 30 review): how many are open (same rule as
+ * the Incidents page: not closed), and over the last `days` days the count by type,
+ * property damage, recordables and lost-time days. `siteIds` limits it to some sites.
+ */
+export function incidentSummary(companyId: string, siteIds: Set<string>, days = 90) {
+  const all = listIncidents(companyId).filter((i) => siteIds.has(i.projectId));
+  const cutoff = Date.now() - days * DAY;
+  const recent = all.filter((i) => t(i.occurredAt ?? i.reportedAt) >= cutoff);
+  const byType = new Map<Incident["type"], number>();
+  for (const i of recent) byType.set(i.type, (byType.get(i.type) ?? 0) + 1);
+  return {
+    days,
+    open: all.filter((i) => i.status !== "closed").length,
+    notInvestigated: all.filter((i) => i.status !== "closed" && !i.investigation).length,
+    total: recent.length,
+    byType,
+    propertyDamage: byType.get("property_damage") ?? 0,
+    recordables: recent.filter((i) => i.oshaRecordable).length,
+    lostTimeDays: recent.reduce((s, i) => s + i.lostTimeDays, 0),
+  };
 }

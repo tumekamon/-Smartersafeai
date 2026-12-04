@@ -50,7 +50,7 @@ export function WorkerShell({
 }) {
   const theme = getTheme();
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64">
+    <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64 print:pl-0">
       <WorkerSidebar
         siteId={siteId}
         taskBadge={taskBadge}

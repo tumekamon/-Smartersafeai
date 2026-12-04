@@ -4,6 +4,7 @@ import { use } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useCurrentUser } from "@/lib/dal";
+import { PrintButton } from "@/components/print-button";
 import { accessibleProject } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
 import {
@@ -12,6 +13,7 @@ import {
   getTemplate,
   getUser,
   listFindingsForInspection,
+  getCompany,
 } from "@/lib/db";
 import { passRate } from "@/lib/metrics";
 import { shortDateTime } from "@/lib/format";
@@ -89,9 +91,13 @@ export default function InspectionDetailPage({
           <Link href="/dashboard" className="flex min-h-11 items-center rounded-xl bg-white/20 px-4 text-sm font-bold">Done</Link>
         </div>
       )}
+      {/* Only on paper: whose report this is and when it was printed. */}
+      <p className="hidden text-sm print:block">
+        {getCompany(user.companyId)?.name} · Inspection report · printed {shortDateTime(nowMs())} by {user.firstName} {user.lastName}
+      </p>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href={`/projects/${inspection.projectId}`} className="text-xs font-medium text-sidebar-accent">
+          <Link href={`/projects/${inspection.projectId}`} className="text-xs font-medium text-sidebar-accent print:hidden">
             ← {project?.shortName}
           </Link>
           <h1 className="mt-1.5 text-3xl font-semibold tracking-tight">
@@ -114,7 +120,10 @@ export default function InspectionDetailPage({
             <span>{shortDateTime(inspection.submittedAt)}</span>
           </p>
         </div>
-        <InspectionStatusBadge status={inspection.status} />
+        <div className="flex items-center gap-3">
+          <InspectionStatusBadge status={inspection.status} />
+          <span className="print:hidden"><PrintButton /></span>
+        </div>
       </div>
 
       {!template?.system && <ChecklistFollowUp inspection={inspection} user={user} />}
@@ -184,6 +193,7 @@ export default function InspectionDetailPage({
                     {finding.reviewerDecision === "pending" ? (
                       caps.canReviewFindings ? (
                         <div className="mt-5 border-t border-border pt-5">
+                          <div className="print:hidden">
                           <ReviewPanel
                             finding={finding}
                             assignees={crew}
@@ -192,6 +202,7 @@ export default function InspectionDetailPage({
                             defaultDescription={`${finding.title} — ${project?.shortName}, ${finding.location.level} ${finding.location.zone}`}
                             next={`/inspections/${inspection.id}`}
                           />
+                          </div>
                         </div>
                       ) : (
                         <p className="mt-4 rounded-lg bg-surface-muted px-3 py-2 text-xs text-foreground/55">

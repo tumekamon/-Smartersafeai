@@ -1,11 +1,13 @@
 import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
-import { addIncidentField, createIncident, getCompany, getIncident, getProject, getUser, moveIncidentField, removeIncidentField, updateIncidentStatus } from "@/lib/db";
-import { accessibleProject, worksOnSite } from "@/lib/scope";
+import { addIncidentField, createIncident, getCompany, getIncident, getProject, getUser, moveIncidentField, recordIncidentInvestigation, removeIncidentField, updateIncidentStatus } from "@/lib/db";
+import { accessibleProject, peopleFor, worksOnSite } from "@/lib/scope";
+import { parseLocalDateTime } from "@/lib/format";
+import { INCIDENT_TYPES } from "@/lib/incident-types";
 import type { IncidentStatus, IncidentType } from "@/lib/types";
 
-const TYPES: IncidentType[] = ["near_miss", "first_aid", "recordable", "property_damage", "illness"];
+const TYPES = INCIDENT_TYPES;
 
 async function reportIncidentActionImpl(formData: FormData) {
   const user = await getCurrentUser();
@@ -38,6 +40,12 @@ async function reportIncidentActionImpl(formData: FormData) {
 
   if (!description) throw new Error("Describe what happened.");
 
+  // When it happened: required, not in the future, not more than a year back.
+  const occurredAt = parseLocalDateTime(formData.get("occurredDate"), formData.get("occurredTime"));
+  if (!occurredAt) throw new Error("Give the date and time it happened.");
+  if (occurredAt.getTime() > Date.now() + 5 * 60_000) throw new Error("The date and time it happened can't be in the future.");
+  if (occurredAt.getTime() < Date.now() - 366 * 86_400_000) throw new Error("That date is more than a year ago. Check the date it happened.");
+
   const customAnswers: Record<string, string> = {};
   for (const field of getCompany(user.companyId)?.incidentFields ?? []) {
     const value = String(formData.get(`field_${field.id}`) ?? "").trim();
@@ -57,6 +65,7 @@ async function reportIncidentActionImpl(formData: FormData) {
     oshaRecordable,
     lostTimeDays,
     reportedById: user.id,
+    occurredAt: occurredAt.toISOString(),
     customAnswers,
   });
 
@@ -77,6 +86,7 @@ async function updateIncidentStatusActionImpl(formData: FormData) {
   if (!project || project.companyId !== user.companyId) throw new Error("Incident not found.");
 
   const status = String(formData.get("status") ?? "") as IncidentStatus;
+  if (status === "closed" && !incident.investigation) throw new Error("Record the investigation before closing this incident.");
   updateIncidentStatus(incidentId, status);
   revalidatePath("/incidents");
 }
@@ -116,8 +126,35 @@ async function moveIncidentFieldActionImpl(formData: FormData) {
   revalidatePath("/settings/incident-form");
 }
 
+export type InvestigationState = { error?: string; ok?: boolean } | undefined;
+
+/** A safety professional records the investigation: when, who, root cause, what prevents it again. */
+async function recordInvestigationActionImpl(_state: InvestigationState, formData: FormData): Promise<InvestigationState> {
+  const user = await getCurrentUser();
+  if (!getCapabilities(user).canReviewFindings) return { error: "Only a safety professional can record an investigation." };
+  const incident = getIncident(String(formData.get("incidentId") ?? ""));
+  if (!incident || !accessibleProject(user, incident.projectId)) return { error: "Incident not found." };
+
+  const investigatedAt = parseLocalDateTime(formData.get("investigatedDate"), formData.get("investigatedTime"));
+  if (!investigatedAt) return { error: "Give the date and time of the investigation." };
+  if (investigatedAt.getTime() > Date.now() + 5 * 60_000) return { error: "The investigation date can't be in the future." };
+  const happened = new Date(incident.occurredAt ?? incident.reportedAt).getTime();
+  if (investigatedAt.getTime() < happened) return { error: "The investigation can't be before the incident happened." };
+
+  const investigatorId = String(formData.get("investigatorId") ?? "");
+  if (!peopleFor(user).some((p) => p.id === investigatorId)) return { error: "Pick who investigated." };
+  const rootCause = String(formData.get("rootCause") ?? "").trim().slice(0, 600);
+  const preventiveActions = String(formData.get("preventiveActions") ?? "").trim().slice(0, 600);
+  if (!rootCause) return { error: "Say what caused it." };
+  if (!preventiveActions) return { error: "Say what will stop it happening again." };
+
+  recordIncidentInvestigation(incident.id, { investigatedAt: investigatedAt.toISOString(), investigatorId, rootCause, preventiveActions, recordedById: user.id });
+  return { ok: true };
+}
+
 export const reportIncidentAction = clientAction(reportIncidentActionImpl);
 export const updateIncidentStatusAction = clientAction(updateIncidentStatusActionImpl);
 export const addIncidentFieldAction = clientAction(addIncidentFieldActionImpl);
 export const removeIncidentFieldAction = clientAction(removeIncidentFieldActionImpl);
 export const moveIncidentFieldAction = clientAction(moveIncidentFieldActionImpl);
+export const recordInvestigationAction = clientAction(recordInvestigationActionImpl);

@@ -46,7 +46,7 @@ export function ManagerShell({
 }) {
   const theme = getTheme();
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64">
+    <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64 print:pl-0">
       <ManagerSidebar
         caps={caps}
         isAdmin={user.role === "ADMIN" && !caps.isReadOnly}

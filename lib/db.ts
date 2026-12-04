@@ -20,6 +20,7 @@ import type {
   HazardProfile,
   Incident,
   IncidentField,
+  IncidentInvestigation,
   IncidentStatus,
   Inspection,
   InspectionTemplate,
@@ -709,6 +710,7 @@ export function createIncident(input: {
   oshaRecordable: boolean;
   lostTimeDays: number;
   reportedById: string;
+  occurredAt?: string;
   customAnswers?: Record<string, string>;
 }): Incident {
   const incident: Incident = {
@@ -724,6 +726,7 @@ export function createIncident(input: {
     status: "open",
     reportedById: input.reportedById,
     reportedAt: new Date().toISOString(),
+    occurredAt: input.occurredAt,
     customAnswers: input.customAnswers,
   };
   store.incidents.push(incident);
@@ -735,6 +738,18 @@ export function updateIncidentStatus(id: string, status: IncidentStatus): Incide
   if (!incident) return undefined;
   incident.status = status;
   if (status === "closed") incident.closedAt = new Date().toISOString();
+  return incident;
+}
+
+/** Saves (or replaces) the investigation; an open incident moves to "investigating". */
+export function recordIncidentInvestigation(
+  id: string,
+  input: Omit<IncidentInvestigation, "recordedAt">
+): Incident | undefined {
+  const incident = getIncident(id);
+  if (!incident) return undefined;
+  incident.investigation = { ...input, recordedAt: new Date().toISOString() };
+  if (incident.status === "open") incident.status = "investigating";
   return incident;
 }
 

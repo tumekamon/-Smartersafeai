@@ -17,7 +17,7 @@ export function CreateCorrectiveActionForm({
   return (
     <form
       action={createCorrectiveActionAction}
-      className="mt-3 space-y-3 rounded-lg border border-dashed border-border p-3"
+      className="mt-3 space-y-3 rounded-lg border border-dashed border-border p-3 print:hidden"
     >
       <input type="hidden" name="projectId" value={projectId} />
       {findingId && <input type="hidden" name="findingId" value={findingId} />}

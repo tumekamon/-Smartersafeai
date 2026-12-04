@@ -104,7 +104,7 @@ export function MobileNav({
   return (
     <>
       {/* Keeps the end of the page clear of the fixed bar. */}
-      <div aria-hidden="true" className="h-24 shrink-0 lg:hidden" />
+      <div aria-hidden="true" className="h-24 shrink-0 print:hidden lg:hidden" />
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface px-2 pb-[max(env(safe-area-inset-bottom),10px)] pt-1 print:hidden lg:hidden"

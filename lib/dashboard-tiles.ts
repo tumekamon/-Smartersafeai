@@ -15,7 +15,6 @@ import type { ModuleId } from "@/lib/home-layout";
  * `alert` tiles turn red when their value is above zero, so trouble reads at a glance.
  */
 
-const DAY = 86_400_000;
 
 export type TileId =
   | "pending_reviews"

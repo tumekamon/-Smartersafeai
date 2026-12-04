@@ -403,9 +403,24 @@ export type Incident = {
   status: IncidentStatus;
   reportedById: string;
   reportedAt: string;
+  /** When it actually happened (date and time), as given by the reporter. Older records: use reportedAt. */
+  occurredAt?: string;
   closedAt?: string;
   /** Answers to the company's own incident questions, keyed by field id. */
   customAnswers?: Record<string, string>;
+  /** The investigation, recorded by a safety professional. An incident can't be closed without one. */
+  investigation?: IncidentInvestigation;
+};
+
+export type IncidentInvestigation = {
+  /** When the investigation was done (date and time). */
+  investigatedAt: string;
+  investigatorId: string;
+  rootCause: string;
+  /** What will stop it happening again. */
+  preventiveActions: string;
+  recordedById: string;
+  recordedAt: string;
 };
 
 export type GcNoticePriority = "low" | "medium" | "high";

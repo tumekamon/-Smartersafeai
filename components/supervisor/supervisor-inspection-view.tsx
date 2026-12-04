@@ -9,6 +9,7 @@ import { ChecklistResults } from "@/components/checklist-results";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
 import { ReviewPanel } from "@/components/review/review-panel";
 import { Avatar } from "@/components/ui/avatar";
+import { PrintButton } from "@/components/print-button";
 import { IconCheck, IconChevronLeft, IconChevronRight, IconClock, IconMapPin, IconSparkle } from "@/components/ui/icons";
 
 const TONE = { critical: "tone-critical", warning: "tone-warning", neutral: "text-body" } as const;
@@ -51,9 +52,12 @@ export function SupervisorInspectionView({
 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-5 sm:gap-6">
-      <Link href="/inspections" className="ds-back self-start">
-        <IconChevronLeft width={18} height={18} /> Inspections
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href="/inspections" className="ds-back self-start">
+          <IconChevronLeft width={18} height={18} /> Inspections
+        </Link>
+        <PrintButton />
+      </div>
 
       {justSent && (
         <div role="status" className="flex items-center gap-3 rounded-2xl border border-status-good/30 bg-status-good/[0.08] p-4">

@@ -40,7 +40,7 @@ export function SupervisorShell({
 }) {
   const theme = getTheme();
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64">
+    <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64 print:pl-0">
       <SupervisorSidebar
         badges={badges}
         modules={{ incidents: !hidden.includes("incidents"), compliance: !hidden.includes("compliance") }}

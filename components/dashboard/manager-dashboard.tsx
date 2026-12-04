@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { useState } from "react";
+import { IncidentsPanel } from "@/components/dashboard/incidents-panel";
 import Image from "next/image";
 import type { Project, User } from "@/lib/types";
 import {
@@ -89,6 +91,8 @@ export function ManagerDashboard({
 
   const show = visibleSections(company, user.role);
   const hidden = hiddenModules(company, user);
+  // Where findings happen: the last 30 days, or (Nov 30 review) every one still open.
+  const [heatOpen, setHeatOpen] = useState(false);
   // In a two-up row, a card fills the full width when its partner is switched off.
   const span = (a: SectionId, b: SectionId, wide: boolean) =>
     show.has(a) && show.has(b) ? (wide ? "lg:col-span-3" : "lg:col-span-2") : "lg:col-span-5";
@@ -212,10 +216,28 @@ export function ManagerDashboard({
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
           {show.has("heatmap") && (
             <section className={`card p-5 md:p-6 ${span("heatmap", "activity", true)}`}>
-              <SectionHeader Icon={IconMapPin} title="Where findings happen" />
+              <SectionHeader
+                Icon={IconMapPin}
+                title={heatOpen ? "Open findings by location" : "Where findings happen"}
+                action={
+                  <div role="group" aria-label="Which findings" className="flex shrink-0 gap-1 rounded-full bg-surface-muted p-1 text-sm font-semibold">
+                    {([false, true] as const).map((open) => (
+                      <button
+                        key={String(open)}
+                        type="button"
+                        aria-pressed={heatOpen === open}
+                        onClick={() => setHeatOpen(open)}
+                        className={`min-h-9 rounded-full px-3 ${heatOpen === open ? "bg-surface shadow-sm" : "text-body"}`}
+                      >
+                        {open ? "Still open" : "Last 30 days"}
+                      </button>
+                    ))}
+                  </div>
+                }
+              />
               <div className={heatTargets.length > 1 ? "grid gap-6 md:grid-cols-3" : ""}>
                 {heatTargets.map((p) => {
-                  const h = heatmap(user.companyId, p.id);
+                  const h = heatmap(user.companyId, p.id, 30, heatOpen);
                   return (
                     <div key={p.id}>
                       {heatTargets.length > 1 && <p className="mb-2 text-sm font-bold">{p.shortName}</p>}
@@ -257,6 +279,14 @@ export function ManagerDashboard({
       )}
 
       {show.has("compliance") && !hidden.includes("compliance") && <ComplianceStrip companyId={user.companyId} />}
+
+      {show.has("incidents") && !hidden.includes("incidents") && (
+        <IncidentsPanel
+          companyId={user.companyId}
+          siteIds={new Set(heatTargets.map((p) => p.id))}
+          href={projectId ? `/incidents?project=${projectId}` : "/incidents"}
+        />
+      )}
 
       {show.has("projects") && !project && (
         <section>

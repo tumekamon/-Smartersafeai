@@ -1245,6 +1245,14 @@ export function buildSeed(now: Date): Store {
       reportedById: "u_amon",
       reportedAt: iso(at(9, 11)),
       closedAt: iso(at(8, 15)),
+      investigation: {
+        investigatedAt: iso(at(9, 14)),
+        investigatorId: "u_amon",
+        rootCause: "The pick path crossed a walkway that wasn't barricaded, and no spotter was posted for the lift.",
+        preventiveActions: "Barricade the pick path for every lift; a spotter is now required on all suspended loads over walkways.",
+        recordedById: "u_amon",
+        recordedAt: iso(at(8, 10)),
+      },
     },
     {
       id: "inc_02",
@@ -1260,6 +1268,14 @@ export function buildSeed(now: Date): Store {
       reportedById: "u_justus",
       reportedAt: iso(at(5, 14)),
       closedAt: iso(at(5, 16)),
+      investigation: {
+        investigatedAt: iso(at(5, 15)),
+        investigatorId: "u_justus",
+        rootCause: "Conductor was stripped with a utility knife instead of a stripping tool, without cut-resistant gloves.",
+        preventiveActions: "Stripping tools issued to the B1 crew; cut-resistant gloves added to the electrical PPE check.",
+        recordedById: "u_patrick",
+        recordedAt: iso(at(5, 16)),
+      },
     },
     {
       id: "inc_03",
@@ -1304,6 +1320,8 @@ export function buildSeed(now: Date): Store {
       reportedAt: iso(at(2, 10)),
     },
   ];
+  // When each one happened: a little before it was reported, as on a real site.
+  for (const [n, inc] of incidents.entries()) inc.occurredAt ??= new Date(new Date(inc.reportedAt).getTime() - (25 + n * 20) * 60_000).toISOString();
 
   // This morning's check-ins on the two Lexington sites. Kevin (the demo worker) is
   // left out on purpose so signing in as him shows the check-in prompt.

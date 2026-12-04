@@ -67,6 +67,12 @@
   --chart-ink-secondary: #52514e;
   --chart-ink-muted: #898781;
   --chart-gridline: #e1e0d9;
+  /* Incident types (categorical, fixed order; validated light + dark: see dataviz palette). */
+  --incident-1: #257de0;
+  --incident-2: #f47230;
+  --incident-3: #00b894;
+  --incident-4: #f2a600;
+  --incident-5: #ee7fac;
   --chart-series-1: #2a78d6;
   --chart-series-3: #1baf7a;
 
@@ -174,6 +180,11 @@ html[data-theme="dark"] .tenant-theme {
     --chart-ink-secondary: #c3c2b7;
     --chart-ink-muted: #898781;
     --chart-gridline: #2c2c2a;
+    --incident-1: #338ced;
+    --incident-2: #e76624;
+    --incident-3: #00a888;
+    --incident-4: #d28e05;
+    --incident-5: #e24d8b;
     --chart-series-1: #3987e5;
     --chart-series-3: #199e70;
 
@@ -226,6 +237,11 @@ html[data-theme="dark"] .tenant-theme {
   --chart-ink-secondary: #c3c2b7;
   --chart-ink-muted: #898781;
   --chart-gridline: #2c2c2a;
+  --incident-1: #338ced;
+  --incident-2: #e76624;
+  --incident-3: #00a888;
+  --incident-4: #d28e05;
+  --incident-5: #e24d8b;
   --chart-series-1: #3987e5;
   --chart-series-3: #199e70;
 
@@ -825,5 +841,18 @@ body {
   [class*="animate-[sheet-up"],
   [class*="animate-[fade-in"] {
     animation: none !important;
+  }
+}
+
+/* Printing (Print / Save PDF): the app frames' full-screen heights would spill a blank
+   sheet after the report, so they shrink to the content on paper. */
+@media print {
+  html, body, .min-h-screen, .min-h-full {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  /* The paper has its own margins. */
+  main {
+    padding: 0 !important;
   }
 }
