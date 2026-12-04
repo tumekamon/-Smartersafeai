@@ -1,14 +1,13 @@
 "use client";
 
 import { useCurrentUser } from "@/lib/dal";
-import { switchableSites, usesWorkingSite, workingSite, workingSites } from "@/lib/site-focus";
+import { countSiteIds, switchableSites, usesWorkingSite, workingSite, workingSites } from "@/lib/site-focus";
 import { hiddenModules } from "@/lib/home-layout";
 import { getCompany, listCorrectiveActions } from "@/lib/db";
-import { findingsToReview } from "@/lib/to-assign";
+import { findingsToAssign, findingsToReview } from "@/lib/to-assign";
 import { getCapabilities } from "@/lib/authz";
 import { brandVars } from "@/lib/color";
-import { Topbar } from "@/components/topbar";
-import { MobileNav } from "@/components/mobile-nav";
+import { ManagerShell } from "@/components/manager/manager-shell";
 import { OutboxSync } from "@/components/offline/outbox-sync";
 import { unreadCount } from "@/lib/notifications";
 import { isPlainWorker } from "@/components/nav-items";
@@ -100,25 +99,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Mobile first: one column, a navy top bar, the tab bar at the bottom on phones and
-  // tablets (below lg). Desktop is the same work on a bigger screen, tabs in the top bar.
+  // Admin, safety manager and read-only accounts: the same sidebar frame as everyone
+  // else. The badges are the same counts as the Work tabs (lib/to-assign.ts).
   return (
-    <div
-      className="tenant-theme flex min-h-screen w-full flex-col bg-background"
-      style={company ? (brandVars(company.primaryColor) as React.CSSProperties) : undefined}
-    >
-      <Topbar
+    <div className="tenant-theme" style={tenant}>
+      <ManagerShell
         user={user}
+        caps={caps}
         navUser={navUser}
         hidden={hidden}
+        badges={{
+          toReview: caps.canReviewFindings ? findingsToReview(user).length : 0,
+          toAssign: findingsToAssign(user).filter((f) => countSiteIds(user).has(f.projectId)).length,
+        }}
         workBadge={workBadge}
+        unread={unreadCount(user)}
         canReport={canReport}
-        siteSwitch={siteSwitch}
-        unread={usesWorkingSite(user) ? unreadCount(user) : undefined}
-      />
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-8 pt-5 sm:px-6 md:pt-8 lg:px-8 lg:pb-12 lg:pt-10">{children}</main>
-      {!caps.isReadOnly && <OutboxSync userId={user.id} />}
-      <MobileNav user={navUser} workBadge={workBadge} hidden={hidden} canReport={canReport} />
+        extras={!caps.isReadOnly ? <OutboxSync userId={user.id} /> : undefined}
+      >
+        {children}
+      </ManagerShell>
     </div>
   );
 }
