@@ -354,7 +354,7 @@ function WeekProgress({ fixed, checking, open, overdue }: { fixed: number; check
   const segs = [
     { label: "Approved", value: fixed, color: "var(--status-good)" },
     { label: "Being checked", value: checking, color: "var(--brand)" },
-    { label: "To do", value: open, color: "var(--status-warning)" },
+    { label: "To do, on time", value: open, color: "var(--status-warning)" },
     { label: "Overdue", value: overdue, color: "var(--status-critical)" },
   ];
   const total = segs.reduce((s, x) => s + x.value, 0);

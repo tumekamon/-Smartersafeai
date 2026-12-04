@@ -36,6 +36,6 @@ certificate (`lib/emergency.ts`). 911 is always shown.
   worker's task pages, My reports and Notifications are kept from the last visit (network first). Other pages
   show `public/offline.html`. Kept pages are wiped on the login page and when a different user signs in.
 - `lib/outbox.ts` (IndexedDB): hazard reports and "mark fixed" are saved on the phone first, then posted to
-  `POST /api/outbox/{hazard|task}` (same rules as before; same-origin only; `clientId` makes resends safe).
+  `fileOutboxItem()` in `lib/outbox-file.ts`, straight into the local database (same rules as before; `clientId` makes resends safe).
   `components/offline/outbox-sync.tsx` sends what's waiting when the signal is back and shows a status bar.
 - Check-in stays online-only on purpose (live photo + location are verified at receive time).

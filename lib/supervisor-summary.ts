@@ -1,4 +1,3 @@
-import "server-only";
 import type { CheckIn, CorrectiveAction, Finding, Project, User } from "@/lib/types";
 import { getUser, listCertificationRecords, listCheckIns, listCorrectiveActions, listFindings } from "@/lib/db";
 import { checkInDay } from "@/lib/check-in";

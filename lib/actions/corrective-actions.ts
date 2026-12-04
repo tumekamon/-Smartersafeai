@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import {
@@ -21,7 +18,7 @@ import { windowById } from "@/lib/fix-window";
 
 export type TaskFormState = { error?: string } | undefined;
 
-export async function createCorrectiveActionAction(formData: FormData) {
+async function createCorrectiveActionActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canCreateCorrectiveActions) {
     throw new Error("Your role cannot create corrective actions.");
@@ -83,7 +80,7 @@ function revalidateTask(a: CorrectiveAction) {
 }
 
 /** For the checker (L3+): the fix isn't good enough. Back to the assignee with a reason. */
-export async function sendBackTaskAction(_state: TaskFormState, formData: FormData): Promise<TaskFormState> {
+async function sendBackTaskActionImpl(_state: TaskFormState, formData: FormData): Promise<TaskFormState> {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canVerifyActions) return { error: "You can't check fixes." };
   const action = visibleTask(user, String(formData.get("correctiveActionId") ?? ""));
@@ -98,7 +95,7 @@ export async function sendBackTaskAction(_state: TaskFormState, formData: FormDa
 }
 
 /** Verify and close. Marking done goes through completeTask (lib/task-complete.ts), which needs proof. */
-export async function updateCorrectiveActionStatusAction(formData: FormData) {
+async function updateCorrectiveActionStatusActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   const capabilities = getCapabilities(user);
 
@@ -124,3 +121,7 @@ export async function updateCorrectiveActionStatusAction(formData: FormData) {
   updateCorrectiveActionStatus(id, status);
   revalidateTask(action);
 }
+
+export const createCorrectiveActionAction = clientAction(createCorrectiveActionActionImpl);
+export const sendBackTaskAction = clientAction(sendBackTaskActionImpl);
+export const updateCorrectiveActionStatusAction = clientAction(updateCorrectiveActionStatusActionImpl);

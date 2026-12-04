@@ -1,8 +1,11 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { WorkTabs } from "@/components/work-tabs";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { workingSite, workingSiteIds, workingSites } from "@/lib/site-focus";
-import { isOwnFix, tasksOnly } from "@/lib/tasks";
+import { dueLabel, isOwnFix, tasksOnly } from "@/lib/tasks";
 import { WorkerTasks } from "@/components/tasks/worker-tasks";
 import { SupervisorFixes } from "@/components/supervisor/supervisor-fixes";
 import { sitesFor } from "@/lib/scope";
@@ -52,19 +55,19 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
   );
 }
 
-export default async function CorrectiveActionsPage({
+export default function CorrectiveActionsPage({
   searchParams,
 }: {
   searchParams: Promise<{ view?: string; project?: string; col?: string; tab?: string; filter?: string; person?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
   // A worker sees only their own tasks unless they were given rights over fixes.
   const isWorker = tasksOnly(user, caps);
-  const sp = await searchParams;
+  const sp = use(searchParams);
 
   if (isWorker) {
-    const site = await workingSite(user);
+    const site = workingSite(user);
     const mine = listCorrectiveActions(user.companyId).filter((a) => a.assignedToId === user.id && a.projectId === site?.id);
     const tab = sp.tab === "check" || sp.tab === "done" ? sp.tab : "todo";
     const filter = tab === "todo" && (sp.filter === "overdue" || sp.filter === "week") ? sp.filter : undefined;
@@ -80,13 +83,13 @@ export default async function CorrectiveActionsPage({
     const tab = sp.tab === "check" || sp.col === "completed" ? "check" : sp.tab === "done" ? "done" : "open";
     const filter = tab === "open" && (sp.filter === "overdue" || sp.view === "overdue") ? "overdue" : undefined;
     const person = sp.person && tasks.some((a) => a.assignedToId === sp.person) ? getUser(sp.person) : undefined;
-    return <SupervisorFixes tasks={tasks} sites={sites} site={site} tab={tab} filter={filter} person={person} now={nowMs()} />;
+    return <SupervisorFixes tasks={tasks} sites={sites} site={site} tab={tab} filter={filter} person={person} now={nowMs()} viewerId={user.id} />;
   }
   const view = isWorker ? "mine" : (sp.view ?? "all");
 
   const now = nowMs();
   // A worker sees only their working site; supervisors and managers all of theirs.
-  const sites = await workingSiteIds(user);
+  const sites = workingSiteIds(user);
   const all = listCorrectiveActions(user.companyId).filter(
     (a) =>
       sites.has(a.projectId) &&
@@ -137,7 +140,7 @@ export default async function CorrectiveActionsPage({
               <Pill href={q({ view: "mine" })} active={view === "mine"}>Mine</Pill>
               <span className="mx-1 self-center text-foreground/20">|</span>
               <Pill href={q({ project: undefined })} active={!sp.project}>All sites</Pill>
-              {(await workingSites(user)).map((p) => (
+              {workingSites(user).map((p) => (
                 <Pill key={p.id} href={q({ project: p.id })} active={sp.project === p.id}>{p.shortName}</Pill>
               ))}
             </div>
@@ -185,7 +188,7 @@ export default async function CorrectiveActionsPage({
                   const owner = getUser(a.assignedToId);
                   const project = getProject(a.projectId);
                   const late = isActionOverdue(a, now);
-                  const days = Math.ceil((new Date(a.dueDate).getTime() + DAY - now) / DAY);
+                  const due = dueLabel(a, now);
                   const step = canAdvance(a);
                   return (
                     <article key={a.id} className="card relative overflow-hidden p-4 pl-5">
@@ -209,8 +212,8 @@ export default async function CorrectiveActionsPage({
                         ) : a.status === "closed" || a.status === "verified" ? (
                           <span className="text-[11px] text-foreground/45">{shortDate(a.closedAt ?? a.verifiedAt ?? a.dueDate)}</span>
                         ) : (
-                          <span className={`badge ${late ? "badge-critical" : days <= 2 ? "badge-warning" : "badge-neutral"}`}>
-                            {late ? `${Math.abs(days)}d overdue` : days === 0 ? "Due today" : `Due in ${days}d`}
+                          <span className={`badge ${late || due.tone === "critical" ? "badge-critical" : due.tone === "warning" ? "badge-warning" : "badge-neutral"}`}>
+                            {due.text}
                           </span>
                         )}
                       </div>

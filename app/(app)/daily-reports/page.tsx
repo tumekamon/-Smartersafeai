@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getUser, listDailyReports } from "@/lib/db";
 import { sitesFor } from "@/lib/scope";
@@ -9,8 +11,8 @@ import { DAILY_REPORT_DUE_HOUR } from "@/lib/daily-report";
 import { nowMs } from "@/lib/time";
 
 /** The safety manager reads today's daily site reports (design X05). */
-export default async function DailyReportsPage() {
-  const user = await getCurrentUser();
+export default function DailyReportsPage() {
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
   if (!caps.canViewOrgDashboard) redirect("/dashboard");
 

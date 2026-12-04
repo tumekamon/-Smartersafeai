@@ -1,5 +1,8 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getProject, getUser, listCertifications, listGcNotices, listInspections, listPermits, listPpeItems, listUsers } from "@/lib/db";
 import {
@@ -41,18 +44,18 @@ const CERT_COLUMNS: { type: CertificationType; short: string }[] = [
 const statusRank: Record<CertStatus, number> = { expired: 0, expiring: 1, current: 2 };
 const noticeTone = { open: "badge-warning", acknowledged: "badge-info", resolved: "badge-good" } as const;
 
-export default async function CompliancePage({
+export default function CompliancePage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const user = await getCurrentUser();
-  const { tab = "training" } = await searchParams;
+  const user = useCurrentUser();
+  const { tab = "training" } = use(searchParams);
   const caps = getCapabilities(user);
   const scope: Scope = seesAllSites(user)
     ? { companyId: user.companyId }
     : // Supervisors: their sites. Workers: just their working site.
-      { companyId: user.companyId, siteIds: await workingSiteIds(user), userIds: new Set((await workingPeople(user)).map((u) => u.id)) };
+      { companyId: user.companyId, siteIds: workingSiteIds(user), userIds: new Set(workingPeople(user).map((u) => u.id)) };
 
   return (
     <div className="space-y-6">

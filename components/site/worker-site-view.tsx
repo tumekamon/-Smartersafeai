@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import type { Project, User } from "@/lib/types";
@@ -36,9 +38,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "num
  * they've done) beside who to call, emergency info, permits and the crew.
  * Managers get the full project page instead.
  */
-export async function WorkerSiteView({ user, project, canCheckIn }: { user: User; project: Project; canCheckIn: boolean }) {
+export function WorkerSiteView({ user, project, canCheckIn }: { user: User; project: Project; canCheckIn: boolean }) {
   const now = nowMs();
-  const working = await workingSite(user);
+  const working = workingSite(user);
   const isWorking = working?.id === project.id;
 
   const myTasks = listCorrectiveActionsForProject(project.id)

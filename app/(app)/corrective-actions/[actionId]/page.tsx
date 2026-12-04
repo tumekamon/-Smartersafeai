@@ -1,6 +1,9 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getFinding, getInspection, getProject, getUser } from "@/lib/db";
 import { visibleTask } from "@/lib/task-access";
@@ -20,17 +23,17 @@ import { IconAlertTriangle, IconCheck, IconClock, IconMapPin, IconPhone } from "
 
 const TONE = { critical: "badge-critical", warning: "badge-warning", neutral: "badge-neutral" } as const;
 
-export default async function TaskPage({
+export default function TaskPage({
   params,
   searchParams,
 }: {
   params: Promise<{ actionId: string }>;
   searchParams: Promise<{ done?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
-  const { actionId } = await params;
-  const { done } = await searchParams;
+  const { actionId } = use(params);
+  const { done } = use(searchParams);
   const a = visibleTask(user, actionId);
   if (!a) notFound();
 

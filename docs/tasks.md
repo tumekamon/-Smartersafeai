@@ -28,7 +28,7 @@ open ──(assignee: photo + note)──▶ completed ──(L3+: approve)─�
 ## Actions (`lib/actions/corrective-actions.ts`)
 
 - Marking fixed: `completeTask(user, formData)` in `lib/task-complete.ts` (`correctiveActionId`, `photo?` JPEG, `note?`).
-  The worker's form posts it through the phone's outbox to `POST /api/outbox/task`, so it also works with no
+  The worker's form saves it through the phone's outbox, which files it into the local database (`lib/outbox-file.ts`), so it also works with no
   signal (see docs/worker-module.md). The assignee, or an L3+ user on their behalf. Proof rules follow `photoProof(task)`.
   **Marking done without proof is no longer possible**: `updateCorrectiveActionStatusAction` only does
   `completed → verified` and `verified → closed`.

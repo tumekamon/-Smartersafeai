@@ -1,10 +1,14 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { shortDate } from "@/lib/format";
-import { buildReport, REPORT_PERIODS } from "@/lib/reports";
+import { buildReport, REPORT_PERIODS, reportCsv } from "@/lib/reports";
+import { CsvDownload } from "@/components/file-links";
 import { isSiteScoped, sitesFor } from "@/lib/scope";
 import { BreakdownBars } from "@/components/ui/breakdown-bars";
 import { RiskBadge } from "@/components/ui/badges";
@@ -12,15 +16,15 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { PrintButton } from "@/components/print-button";
 import { IconAlertTriangle, IconClipboardCheck, IconFileText, IconWrench } from "@/components/ui/icons";
 
-export default async function ReportsPage({
+export default function ReportsPage({
   searchParams,
 }: {
   searchParams: Promise<{ site?: string; days?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   if (!getCapabilities(user).canViewReports) redirect("/dashboard");
 
-  const sp = await searchParams;
+  const sp = use(searchParams);
   const sites = sitesFor(user);
   const scoped = isSiteScoped(user);
   const site = sites.find((s) => s.id === sp.site)?.id ?? (scoped ? sites[0]?.id : undefined);
@@ -66,12 +70,13 @@ export default async function ReportsPage({
           </div>
           <div className="flex flex-wrap gap-2">
             <PrintButton />
-            <a
-              href={`/reports/export${q({})}`}
+            <CsvDownload
+              filename={`smartsafe-report-${site ?? "all-sites"}-${days}d.csv`}
+              build={() => reportCsv(r)}
               className="flex min-h-12 items-center gap-2 rounded-xl px-5 text-[15px] font-bold ring-1 ring-border hover:bg-surface-muted"
             >
               Download CSV
-            </a>
+            </CsvDownload>
           </div>
         </div>
       </div>

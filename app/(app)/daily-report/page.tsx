@@ -1,18 +1,21 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { accessibleProject, sitesFor } from "@/lib/scope";
 import { dailySnapshot, todaysReport } from "@/lib/daily-report";
 import { submitDailyReport } from "@/lib/actions/daily-report";
 
 /** Daily site report, due 08:00 (design S05). The numbers fill themselves in. */
-export default async function DailyReportPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
-  const user = await getCurrentUser();
+export default function DailyReportPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
   if (caps.isReadOnly || !caps.canVerifyActions) redirect("/dashboard");
 
-  const { project: projectParam } = await searchParams;
+  const { project: projectParam } = use(searchParams);
   const sites = sitesFor(user);
   const project = accessibleProject(user, projectParam ?? sites[0]?.id);
   if (!project) redirect("/dashboard");

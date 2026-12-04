@@ -1,4 +1,3 @@
-import "server-only";
 import { listCheckIns, listCorrectiveActions, listDailyReports, listFindings, listPermits } from "@/lib/db";
 import { checkInDay } from "@/lib/check-in";
 import { isOverdue } from "@/lib/fix-window";

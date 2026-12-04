@@ -3,6 +3,7 @@ import type { Certification } from "@/lib/types";
 import { certificationSlots, type CertificationSlot } from "@/lib/certifications";
 import { certStatus } from "@/lib/metrics";
 import { withdrawCertificationAction } from "@/lib/actions/certifications";
+import { FileLink } from "@/components/file-links";
 
 const DAY = 86_400_000;
 
@@ -56,9 +57,9 @@ function Slot({ slot, now }: { slot: CertificationSlot; now: number }) {
               </Link>
             )}
             {doc && (
-              <a href={`/certificates/${doc.id}/file`} target="_blank" rel="noopener" className="text-brand hover:underline">
+              <FileLink dataUrl={doc.document!.dataUrl} className="text-brand hover:underline">
                 View {doc.document!.mimeType === "application/pdf" ? "PDF" : "photo"}
-              </a>
+              </FileLink>
             )}
             {pending && (
               <form action={withdrawCertificationAction}>

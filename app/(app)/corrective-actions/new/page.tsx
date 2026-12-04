@@ -1,6 +1,9 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getFinding, getUser } from "@/lib/db";
 import { accessibleProject, peopleFor, sitesFor, worksOnSite } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
@@ -16,15 +19,15 @@ import { SupervisorAssignForm } from "@/components/supervisor/supervisor-assign-
  * the hazard is already decided, so the supervisor only picks who and how fast.
  * Without a finding it's a job the supervisor gives out directly.
  */
-export default async function NewCorrectiveActionPage({
+export default function NewCorrectiveActionPage({
   searchParams,
 }: {
   searchParams: Promise<{ findingId?: string; projectId?: string; from?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   if (!getCapabilities(user).canCreateCorrectiveActions) redirect("/dashboard");
 
-  const { findingId, projectId: projectParam, from } = await searchParams;
+  const { findingId, projectId: projectParam, from } = use(searchParams);
   const finding = findingId ? getFinding(findingId) : undefined;
   if (findingId && !finding) notFound();
   if (finding?.correctiveActionId) redirect(`/corrective-actions/${finding.correctiveActionId}`);

@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany, listTemplates, listUsers } from "@/lib/db";
 import { BrandingForm } from "@/components/settings/branding-form";
@@ -9,8 +11,8 @@ import { NewTemplateForm } from "@/components/settings/new-template-form";
 import { IconAlertTriangle, IconArrowRight, IconClipboardCheck, IconGrid, IconSparkle, IconUser, IconUsers } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/section-header";
 
-export default async function SettingsPage() {
-  const user = await getCurrentUser();
+export default function SettingsPage() {
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
   const canManage = caps.canManageSettings;
   const canEditTemplates = caps.canManageTemplates;

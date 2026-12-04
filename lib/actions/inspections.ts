@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import {
@@ -19,7 +16,7 @@ import type { ChecklistResponse } from "@/lib/types";
 
 export type SubmitInspectionState = { error?: string } | undefined;
 
-export async function submitInspection(
+async function submitInspectionImpl(
   _state: SubmitInspectionState,
   formData: FormData
 ): Promise<SubmitInspectionState> {
@@ -103,7 +100,7 @@ export async function submitInspection(
 }
 
 /** Supervisor or safety: "I have looked at this checklist's failures". Not for your own checklist. */
-export async function acknowledgeInspectionAction(formData: FormData) {
+async function acknowledgeInspectionActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canVerifyActions) throw new Error("Your role cannot review checklists.");
   const inspection = getInspection(String(formData.get("inspectionId") ?? ""));
@@ -114,3 +111,6 @@ export async function acknowledgeInspectionAction(formData: FormData) {
   acknowledgeInspection(inspection.id, user.id);
   revalidatePath(`/inspections/${inspection.id}`);
 }
+
+export const submitInspection = clientAction(submitInspectionImpl);
+export const acknowledgeInspectionAction = clientAction(acknowledgeInspectionActionImpl);

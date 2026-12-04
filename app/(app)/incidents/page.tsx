@@ -1,5 +1,8 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { workingSites } from "@/lib/site-focus";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany, getProject, getUser, listIncidents } from "@/lib/db";
@@ -29,17 +32,17 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
   );
 }
 
-export default async function IncidentsPage({
+export default function IncidentsPage({
   searchParams,
 }: {
   searchParams: Promise<{ project?: string; status?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
-  const sp = await searchParams;
+  const sp = use(searchParams);
 
   // A worker sees only their working site; supervisors and managers all of theirs.
-  const siteList = await workingSites(user);
+  const siteList = workingSites(user);
   const sites = new Set(siteList.map((p) => p.id));
   const fields = getCompany(user.companyId)?.incidentFields ?? [];
   const all = listIncidents(user.companyId).filter(

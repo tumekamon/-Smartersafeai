@@ -1,6 +1,5 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+import { Bytes as Buffer } from "@/lib/bytes";
+import { clientAction, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { createCheckIn, getCheckIn, getCheckInForDay, getProject, reviewCheckIn } from "@/lib/db";
@@ -24,7 +23,7 @@ const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
  * server re-checks everything it can: one check-in a day, a fresh JPEG, a usable
  * GPS fix, and a position inside the site boundary.
  */
-export async function submitCheckIn(_state: CheckInState, formData: FormData): Promise<CheckInState> {
+async function submitCheckInImpl(_state: CheckInState, formData: FormData): Promise<CheckInState> {
   const user = await getCurrentUser();
   if (!getCapabilities(user).mustCheckIn) return { error: "Your account doesn't do daily check-ins." };
 
@@ -115,7 +114,7 @@ export async function submitCheckIn(_state: CheckInState, formData: FormData): P
  * check-ins on their own sites; a rejection needs a reason the worker will see.
  * Form fields: checkInId, decision ("approved" | "rejected"), note.
  */
-export async function reviewCheckInAction(formData: FormData): Promise<void> {
+async function reviewCheckInActionImpl(formData: FormData): Promise<void> {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canReviewCheckIns) throw new Error("Your role cannot review check-ins.");
 
@@ -134,3 +133,6 @@ export async function reviewCheckInAction(formData: FormData): Promise<void> {
   revalidatePath("/check-ins");
   revalidatePath("/dashboard");
 }
+
+export const submitCheckIn = clientAction(submitCheckInImpl);
+export const reviewCheckInAction = clientAction(reviewCheckInActionImpl);

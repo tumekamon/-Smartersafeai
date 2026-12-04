@@ -11,7 +11,9 @@ export function timeAgo(ms: number, now = Date.now()) {
 }
 
 export function shortDate(value: string | number) {
-  return new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  // A bare date ("2026-12-04") is a calendar day, not a moment: show that day in every time zone.
+  const dateOnly = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(dateOnly && { timeZone: "UTC" }) });
 }
 
 export function shortDateTime(value: string | number) {

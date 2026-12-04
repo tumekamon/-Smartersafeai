@@ -1,13 +1,10 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { updateUser } from "@/lib/db";
 import { isTileId, MAX_TILES } from "@/lib/dashboard-tiles";
 
-export async function saveDashboardTilesAction(formData: FormData) {
+async function saveDashboardTilesActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canCustomizeDashboard) throw new Error("You can't customize this dashboard.");
 
@@ -23,3 +20,5 @@ export async function saveDashboardTilesAction(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/dashboard");
 }
+
+export const saveDashboardTilesAction = clientAction(saveDashboardTilesActionImpl);

@@ -1,6 +1,9 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { sitesFor } from "@/lib/scope";
 import { supervisorToday, type CrewToday } from "@/lib/supervisor-summary";
@@ -15,10 +18,10 @@ type Tab = "waiting" | "missing" | "approved";
  * Today's check-ins for a supervisor's sites (docs/daily-check-in.md, "to build"):
  * waiting for a decision, not checked in yet (the list that matters), and approved.
  */
-export default async function CheckInsPage({ searchParams }: { searchParams: Promise<{ tab?: string; site?: string }> }) {
-  const user = await getCurrentUser();
+export default function CheckInsPage({ searchParams }: { searchParams: Promise<{ tab?: string; site?: string }> }) {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canReviewCheckIns || user.readOnly) redirect("/dashboard");
-  const sp = await searchParams;
+  const sp = use(searchParams);
   const all = sitesFor(user).filter((p) => p.status === "active");
   const site = all.find((s) => s.id === sp.site);
   const sites = site ? [site] : all;
@@ -154,4 +157,3 @@ function Empty({ text }: { text: string }) {
   );
 }
 
-export const metadata = { title: "Check-ins" };

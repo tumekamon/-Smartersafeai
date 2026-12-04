@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { sitesFor } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
 import { getTemplate, listInspectionsForProject } from "@/lib/db";
@@ -13,8 +15,8 @@ import { IconArrowRight, IconMapPin, IconPlus } from "@/components/ui/icons";
 
 const levelLabel = { low: "Strong", medium: "Watch", high: "At risk", critical: "Critical" } as const;
 
-export default async function ProjectsPage() {
-  const user = await getCurrentUser();
+export default function ProjectsPage() {
+  const user = useCurrentUser();
   const projects = sitesFor(user);
   const canManage = getCapabilities(user).canManageSettings;
 

@@ -1,9 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { User } from "@/lib/types";
 import type { ModuleId } from "@/lib/home-layout";
 import { roleLabel } from "@/lib/roles";
-import { getTheme } from "@/lib/theme";
+import { getTheme } from "@/lib/theme-client";
 import { SupervisorSidebar } from "@/components/supervisor/supervisor-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { NotificationBell } from "@/components/notifications/bell";
@@ -17,7 +19,7 @@ import type { NavUser } from "@/components/nav-items";
  * - Large screens: the navy sidebar (today's work, the site, you) and a white header.
  * - Phones and tablets: a slim header with the logo, and the bottom tab bar.
  */
-export async function SupervisorShell({
+export function SupervisorShell({
   user,
   navUser,
   hidden,
@@ -36,7 +38,7 @@ export async function SupervisorShell({
   children: ReactNode;
   extras?: ReactNode;
 }) {
-  const theme = await getTheme();
+  const theme = getTheme();
   return (
     <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64">
       <SupervisorSidebar

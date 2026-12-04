@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Instrument_Sans, Source_Serif_4 } from "next/font/google";
 import { getTheme } from "@/lib/theme";
+import { LocalDbProvider } from "@/components/local-db-provider";
 import "./globals.css";
 
 // SmartSafe type system (design canvas, Brand board): Instrument Sans for everything
@@ -46,7 +47,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       style={{ colorScheme: theme === "system" ? undefined : theme }}
       className={`${sans.variable} ${serif.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <LocalDbProvider>{children}</LocalDbProvider>
+      </body>
     </html>
   );
 }

@@ -1,5 +1,4 @@
 import { CHECKLIST_LIBRARY } from "@/lib/checklist-library";
-import "server-only";
 import { CHECK_IN_PPE, checkInDay, distanceMeters } from "@/lib/check-in";
 import type {
   Asset,
@@ -49,6 +48,10 @@ export type Store = {
   inboxSeen: Record<string, string>;
   /** Offline reports already filed, keyed `${userId}:${clientId}`, so a resend never files twice. */
   outboxReceipts: Record<string, { kind: "hazard" | "task"; ref: string; next: string; at: string }>;
+  /** Password hashes (userId → hash), kept off User. Missing means the demo password. */
+  credentials?: Record<string, string>;
+  /** The site each worker last switched to (userId → projectId). */
+  workingSiteByUser?: Record<string, string>;
 };
 
 const DAY = 86_400_000;

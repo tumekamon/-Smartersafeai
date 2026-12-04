@@ -1,4 +1,3 @@
-import "server-only";
 import type { ExtraPermission, User, UserRole } from "@/lib/types";
 
 /**

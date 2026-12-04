@@ -1,5 +1,8 @@
+"use client";
+
+import { use } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { listProjects, listUsers } from "@/lib/db";
 import { ROLE_INFO } from "@/lib/roles";
@@ -7,10 +10,10 @@ import { TeamRoster } from "@/components/settings/team-roster";
 import { InviteUserForm } from "@/components/settings/invite-user-form";
 
 /** Team (design AP3 / A03): invite on top, everyone by level below. */
-export default async function TeamSettingsPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
-  const user = await getCurrentUser();
+export default function TeamSettingsPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageSettings) redirect("/dashboard");
-  const { site } = await searchParams;
+  const { site } = use(searchParams);
 
   const members = listUsers(user.companyId)
     .filter((m) => !m.readOnly)

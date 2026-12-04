@@ -146,10 +146,10 @@ export function ManagerDashboard({
               </div>
 
               <div className="space-y-4 lg:px-6">
-                <SubScore label="Inspection results" value={score.inspections} />
-                <SubScore label="Action closure" value={score.actions} />
-                <SubScore label="Training compliance" value={score.training} />
-                <SubScore label="Finding trend" value={score.trend} />
+                <SubScore label="Inspections score" value={score.inspections} />
+                <SubScore label="Fix closure score" value={score.actions} />
+                <SubScore label="Training score" value={score.training} />
+                <SubScore label="Trend score" value={score.trend} />
               </div>
             </div>
           </div>

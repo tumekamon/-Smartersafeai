@@ -1,3 +1,5 @@
+"use client";
+
 import { redirect } from "next/navigation";
 import { ROLE_INFO, ROLES } from "@/lib/roles";
 import { getSession } from "@/lib/session";
@@ -6,13 +8,14 @@ import { brandVars } from "@/lib/color";
 import { LoginForm, type DemoAccount } from "@/components/login-form";
 import { BrandLockup } from "@/components/ui/brand-mark";
 import { ClearOfflineData } from "@/components/offline/clear-offline-data";
+import { ResetDemoData } from "@/components/reset-demo-data";
 
 /**
  * Sign in (design canvas W01). Mobile first: one column. On wide screens a navy
  * band carries the brand promise next to the form.
  */
-export default async function LoginPage() {
-  const session = await getSession();
+export default function LoginPage() {
+  const session = getSession();
   if (session?.userId) {
     redirect("/dashboard");
   }
@@ -60,6 +63,10 @@ export default async function LoginPage() {
             <h2 className="disp text-[44px] leading-none">Sign in</h2>
           </div>
           <LoginForm accounts={accounts} />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm text-body">
+            <span>Demo data is saved on this device.</span>
+            <ResetDemoData />
+          </div>
         </div>
       </section>
     </div>

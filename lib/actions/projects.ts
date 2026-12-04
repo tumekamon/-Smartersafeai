@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { addCrewMember, createProject, getProject, removeCrewMember, updateProject } from "@/lib/db";
@@ -22,7 +19,7 @@ function splitList(raw: string): string[] {
     .filter(Boolean);
 }
 
-export async function createProjectAction(formData: FormData) {
+async function createProjectActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const name = String(formData.get("name") ?? "").trim();
   const shortName = String(formData.get("shortName") ?? "").trim() || name;
@@ -54,7 +51,7 @@ export async function createProjectAction(formData: FormData) {
   redirect(`/settings/team?site=${project.id}`);
 }
 
-export async function updateProjectAction(formData: FormData) {
+async function updateProjectActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const projectId = String(formData.get("projectId") ?? "");
   const project = getProject(projectId);
@@ -100,7 +97,7 @@ async function requireCrewAccess() {
   return user;
 }
 
-export async function addCrewMemberAction(formData: FormData) {
+async function addCrewMemberActionImpl(formData: FormData) {
   const user = await requireCrewAccess();
   const projectId = String(formData.get("projectId") ?? "");
   const userId = String(formData.get("userId") ?? "");
@@ -112,7 +109,7 @@ export async function addCrewMemberAction(formData: FormData) {
   revalidatePath(`/projects/${projectId}`);
 }
 
-export async function removeCrewMemberAction(formData: FormData) {
+async function removeCrewMemberActionImpl(formData: FormData) {
   const user = await requireCrewAccess();
   const projectId = String(formData.get("projectId") ?? "");
   const userId = String(formData.get("userId") ?? "");
@@ -122,3 +119,8 @@ export async function removeCrewMemberAction(formData: FormData) {
   removeCrewMember(projectId, userId);
   revalidatePath(`/projects/${projectId}`);
 }
+
+export const createProjectAction = clientAction(createProjectActionImpl);
+export const updateProjectAction = clientAction(updateProjectActionImpl);
+export const addCrewMemberAction = clientAction(addCrewMemberActionImpl);
+export const removeCrewMemberAction = clientAction(removeCrewMemberActionImpl);

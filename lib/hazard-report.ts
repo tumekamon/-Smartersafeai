@@ -1,4 +1,3 @@
-import "server-only";
 import { getCapabilities } from "@/lib/authz";
 import { addFindingToInspection, createInspection, ensureHazardReportTemplate, getCompany } from "@/lib/db";
 import { accessibleProject } from "@/lib/scope";
@@ -14,7 +13,7 @@ export type HazardReportResult = { error: string } | { inspectionId: string; fin
  * Files a quick hazard report: one photo, a category, a severity and where. It becomes a
  * "Hazard report" inspection with one pending finding, so it lands in the same review
  * queue and fix flow as everything else. Used by the form's server action and by the
- * phone's offline outbox (app/api/outbox/hazard), so both apply exactly the same rules.
+ * phone's offline outbox (lib/outbox-file.ts), so both apply exactly the same rules.
  */
 export async function fileHazardReport(user: User, formData: FormData): Promise<HazardReportResult> {
   if (!getCapabilities(user).canSubmitInspections) return { error: "Your account can't report hazards." };

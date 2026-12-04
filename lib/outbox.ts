@@ -1,9 +1,11 @@
+import { fileOutboxItem } from "@/lib/outbox-file";
+
 /**
  * The phone's outbox (browser only). A hazard report or a "mark fixed" is saved here
- * first, then sent. With no signal it stays on the phone and goes out by itself when
- * the connection comes back (components/offline/outbox-sync.tsx), so nothing typed
- * in a basement is lost. Items belong to the person who made them and are only ever
- * sent from their own session.
+ * first, then filed. Filing goes straight into the database on this device
+ * (lib/outbox-file.ts), so it works with no signal; the queue stays as a safety net
+ * (components/offline/outbox-sync.tsx retries anything left in it). Items belong to
+ * the person who made them and are only ever filed from their own session.
  */
 
 export type OutboxKind = "hazard" | "task";
@@ -85,7 +87,6 @@ export async function listOutbox(userId: string): Promise<OutboxItem[]> {
 const inFlight = new Set<string>();
 
 export async function sendOutboxItem(item: OutboxItem): Promise<SendResult> {
-  if (!navigator.onLine) return { status: "offline" };
   // The form and the background sync may reach the same item at once; one send is enough.
   if (inFlight.has(item.clientId)) return { status: "offline" };
   inFlight.add(item.clientId);
@@ -101,21 +102,11 @@ async function post(item: OutboxItem): Promise<SendResult> {
   fd.set("clientId", item.clientId);
   for (const [k, v] of Object.entries(item.fields)) fd.set(k, v);
   for (const f of item.files) fd.append(f.field, f.blob, f.name);
-
-  let res: Response;
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45_000);
-    res = await fetch(`/api/outbox/${item.kind}`, { method: "POST", body: fd, credentials: "same-origin", signal: ctrl.signal });
-    clearTimeout(timer);
+    return await fileOutboxItem(item.kind, fd);
   } catch {
     return { status: "offline" };
   }
-  const body = (await res.json().catch(() => ({}))) as { ref?: string; next?: string; error?: string };
-  if (res.ok && body.ref) return { status: "sent", ref: body.ref, next: body.next };
-  if (res.status === 401) return { status: "signed-out" };
-  if (res.status === 422 || res.status === 400 || res.status === 404) return { status: "rejected", error: body.error ?? "It couldn't be sent." };
-  return { status: "offline" };
 }
 
 /**

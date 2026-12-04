@@ -1,9 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { Suspense, type ComponentProps, type ReactNode } from "react";
 import type { User } from "@/lib/types";
 import type { ModuleId } from "@/lib/home-layout";
 import { roleLabel } from "@/lib/roles";
-import { getTheme } from "@/lib/theme";
+import { getTheme } from "@/lib/theme-client";
 import { WorkerSidebar } from "@/components/worker/worker-sidebar";
 import { SiteSwitcher } from "@/components/site/site-switcher";
 import { NotificationBell } from "@/components/notifications/bell";
@@ -19,7 +21,7 @@ import type { NavUser } from "@/components/nav-items";
  *   site, theme, notifications and the yellow Report button.
  * - Phones and tablets: no top bar (each screen has its own header) and the bottom tab bar.
  */
-export async function WorkerShell({
+export function WorkerShell({
   user,
   navUser,
   hidden,
@@ -46,7 +48,7 @@ export async function WorkerShell({
   /** What the phone menu (More tab) and the More page list. */
   menu: Omit<WorkerMenuData, "theme" | "user" | "certsDue" | "unread">;
 }) {
-  const theme = await getTheme();
+  const theme = getTheme();
   return (
     <div className="flex min-h-screen w-full flex-col bg-background lg:pl-64">
       <WorkerSidebar

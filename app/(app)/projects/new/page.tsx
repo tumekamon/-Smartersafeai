@@ -1,14 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { createProjectAction } from "@/lib/actions/projects";
 
 const field = "min-h-12 w-full rounded-lg border-[1.5px] border-[rgba(11,31,51,0.2)] bg-surface px-3 text-base";
 
 /** New site (design AP2). Creating it leads straight on to adding its crew. */
-export default async function NewProjectPage() {
-  const user = await getCurrentUser();
+export default function NewProjectPage() {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageSettings) redirect("/dashboard");
 
   return (

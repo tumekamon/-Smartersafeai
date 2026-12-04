@@ -1,4 +1,3 @@
-import "server-only";
 import type { Certification, User } from "@/lib/types";
 import { listCertificationRecords, listCertifications } from "@/lib/db";
 import { certReview } from "@/lib/certifications";

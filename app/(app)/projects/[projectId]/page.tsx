@@ -1,6 +1,9 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import {
   getTemplate,
@@ -49,16 +52,16 @@ const TABS = [
 const levelLabel = { low: "Strong", medium: "Watch", high: "At risk", critical: "Critical" } as const;
 const noticeTone = { open: "badge-warning", acknowledged: "badge-info", resolved: "badge-good" } as const;
 
-export default async function ProjectDetailPage({
+export default function ProjectDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ projectId: string }>;
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const { projectId } = await params;
-  const { tab = "overview" } = await searchParams;
-  const user = await getCurrentUser();
+  const { projectId } = use(params);
+  const { tab = "overview" } = use(searchParams);
+  const user = useCurrentUser();
   // Supervisors and workers only open the sites they're crewed on; others read as "not found".
   const project = accessibleProject(user, projectId);
   if (!project) notFound();

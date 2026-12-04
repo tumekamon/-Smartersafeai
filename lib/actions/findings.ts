@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { createCorrectiveAction, getFinding, getProject, reviewFinding as dbReviewFinding } from "@/lib/db";
@@ -9,7 +6,7 @@ import type { ReviewerDecision, RiskLevel } from "@/lib/types";
 
 const RISK_LEVELS: RiskLevel[] = ["low", "medium", "high", "critical"];
 
-export async function reviewFindingAction(formData: FormData) {
+async function reviewFindingActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canReviewFindings) {
     throw new Error("Only safety professionals can review AI findings.");
@@ -71,3 +68,5 @@ export async function reviewFindingAction(formData: FormData) {
   const next = String(formData.get("next") ?? "");
   if (next.startsWith("/") && !next.startsWith("//")) redirect(next);
 }
+
+export const reviewFindingAction = clientAction(reviewFindingActionImpl);

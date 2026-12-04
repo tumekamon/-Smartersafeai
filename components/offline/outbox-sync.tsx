@@ -37,7 +37,7 @@ export function OutboxSync({ userId }: { userId: string }) {
 
   const flush = useCallback(async () => {
     if (typeof indexedDB === "undefined") return;
-    if (!navigator.onLine) return refresh();
+    // Filing goes into the database on this device, so it doesn't wait for signal.
     setBusy(true);
     try {
       const { sent } = await flushOutbox(userId);
@@ -108,7 +108,7 @@ export function OutboxSync({ userId }: { userId: string }) {
             </span>
             <span className="block truncate opacity-75">
               {waiting.length === 0
-                ? "Reports and fixes you make are saved on your phone."
+                ? "Everything still works: your data is kept on this device."
                 : online
                   ? busy
                     ? "Sending…"

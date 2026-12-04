@@ -1,6 +1,9 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { accessibleProject } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
 import {
@@ -28,16 +31,16 @@ import { SupervisorInspectionView } from "@/components/supervisor/supervisor-ins
 const DAY = 86_400_000;
 const dueDays: Record<RiskLevel, number> = { critical: 1, high: 3, medium: 7, low: 14 };
 
-export default async function InspectionDetailPage({
+export default function InspectionDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ inspectionId: string }>;
   searchParams: Promise<{ reported?: string; submitted?: string }>;
 }) {
-  const { inspectionId } = await params;
-  const sp = await searchParams;
-  const user = await getCurrentUser();
+  const { inspectionId } = use(params);
+  const sp = use(searchParams);
+  const user = useCurrentUser();
   const inspection = getInspection(inspectionId);
   // Only inspections on sites this person works on; others read as "not found".
   const project = accessibleProject(user, inspection?.projectId);

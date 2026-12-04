@@ -1,4 +1,3 @@
-import "server-only";
 import {
   getProject,
   getUser,
@@ -7,7 +6,7 @@ import {
   listIncidents,
   listInspections,
 } from "@/lib/db";
-import { isActionOverdue, passRate, trainingSummary } from "@/lib/metrics";
+import { isActionOverdue, passRate, trainingSummary, isRealFinding, isChecklist } from "@/lib/metrics";
 import { nowMs } from "@/lib/time";
 import type { IncidentType, RiskLevel, User } from "@/lib/types";
 import { siteIdsFor } from "@/lib/scope";
@@ -35,8 +34,8 @@ export function buildReport(user: User, projectId: string | undefined, days: num
   const inScope = (pid: string) => sites.has(pid) && (!projectId || pid === projectId);
   const inPeriod = (iso?: string) => !!iso && new Date(iso).getTime() >= from;
 
-  const inspections = listInspections(user.companyId).filter((i) => inScope(i.projectId) && inPeriod(i.submittedAt));
-  const findings = listFindings(user.companyId).filter((f) => inScope(f.projectId) && inPeriod(f.createdAt));
+  const inspections = listInspections(user.companyId).filter((i) => inScope(i.projectId) && inPeriod(i.submittedAt) && isChecklist(i));
+  const findings = listFindings(user.companyId).filter((f) => inScope(f.projectId) && inPeriod(f.createdAt) && isRealFinding(f));
   const actions = listCorrectiveActions(user.companyId).filter((a) => inScope(a.projectId));
   const incidents = listIncidents(user.companyId).filter((i) => inScope(i.projectId) && inPeriod(i.reportedAt));
 

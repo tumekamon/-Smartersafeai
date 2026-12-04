@@ -1,8 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { Suspense, type ComponentProps } from "react";
 import { roleLabel } from "@/lib/roles";
 import { logout } from "@/lib/actions/auth";
-import { getTheme } from "@/lib/theme";
+import { getTheme } from "@/lib/theme-client";
 import type { User } from "@/lib/types";
 import type { ModuleId } from "@/lib/home-layout";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -18,7 +20,7 @@ import type { NavUser } from "@/components/nav-items";
  * Desktop: logo, the main tabs, the yellow Report button, then the person.
  * Phone: logo mark, working site and bell; the tabs live in the bottom bar.
  */
-export async function Topbar({
+export function Topbar({
   user,
   navUser,
   hidden,
@@ -40,7 +42,7 @@ export async function Topbar({
   /** Workers: hidden below lg, where each screen has its own header (design canvas W02–W14). */
   phoneHidden?: boolean;
 }) {
-  const theme = await getTheme();
+  const theme = getTheme();
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`;
 
   return (

@@ -1,18 +1,21 @@
+"use client";
+
+import { use } from "react";
 import { notFound, redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getProject } from "@/lib/db";
 import { updateProjectAction } from "@/lib/actions/projects";
 import Link from "next/link";
 import { GeofenceFields } from "@/components/geofence-fields";
 
-export default async function EditProjectPage({
+export default function EditProjectPage({
   params,
 }: {
   params: Promise<{ projectId: string }>;
 }) {
-  const { projectId } = await params;
-  const user = await getCurrentUser();
+  const { projectId } = use(params);
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageSettings) redirect("/dashboard");
 
   const project = getProject(projectId);

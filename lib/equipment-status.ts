@@ -1,4 +1,3 @@
-import "server-only";
 import { getCorrectiveAction, listAssets, listFindingsForInspection, listInspections } from "@/lib/db";
 import type { Asset, Finding, Inspection, InspectionTemplate } from "@/lib/types";
 

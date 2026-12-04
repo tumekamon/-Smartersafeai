@@ -26,18 +26,26 @@ The sign-in page has one-tap buttons for each:
 | L3 Supervisor | Justus Gitau | justus@besco.example |
 | L4 Worker | Kevin Otieno | kevin@besco.example |
 
-### Settings
+## The database: localStorage on the device (MVP)
 
-| Variable | Needed? | What it does |
-|---|---|---|
-| `SESSION_SECRET` | Recommended (32+ characters) | Key that encrypts sign-in cookies. Without it a random key is made at start-up, so everyone is signed out when the server restarts. |
+There is no database server. The whole database lives **in the browser, on the device**:
 
-## The database (simulated for now)
+- The first visit fills it with realistic demo data from `lib/seed.ts`.
+- After every change it is saved to localStorage, under the key `smartsafe.db.v1`. Photos and
+  certificate files are too big for localStorage, so they go to IndexedDB and the saved JSON
+  keeps a reference (`lib/local-db.ts`).
+- Data survives reloads, browser restarts, server restarts and redeploys. Every account signed in
+  **on the same device** sees the same data, so the full flow (worker → manager → supervisor → worker)
+  can be shown on one phone or laptop. Two tabs can be signed in as two different people, and a
+  change in one tab shows in the other.
+- **Reset demo data** (on the sign-in page, and under More) wipes the device and reseeds, with dates
+  starting from today. Use it before each walk-through.
+- The server stores nothing. It only serves the app, and the app works with no signal once loaded.
 
-There is no database server yet. All data lives in memory (`lib/db.ts`), filled with realistic
-simulated data from `lib/seed.ts` each time the server starts, so **changes reset on restart**.
-Every read and write goes through the functions in `lib/db.ts`, which is the one file to replace
-when a real database (e.g. Postgres) is added.
+Every read and write still goes through the functions in `lib/db.ts`, and what used to be server
+actions (`lib/actions/*`) now run in the browser against that store (`lib/client-actions.ts`). So
+adding a real database (e.g. Postgres) later means swapping the store, not rewriting the screens.
+Data on one device is never seen on another, which is expected for this MVP.
 
 What is stored (types in `lib/types.ts`):
 
@@ -45,7 +53,7 @@ What is stored (types in `lib/types.ts`):
 |---|---|
 | companies | Name, brand colour, hazard categories, what each role sees, custom incident questions |
 | users | Name, email, role level (L1–L4), read-only flag, extra permissions, active flag |
-| credentials | Salted scrypt password hashes, kept apart from users (`lib/password.ts`) |
+| credentials | Salted, stretched SHA-256 password hashes, kept apart from users (`lib/password.ts`) |
 | projects | Sites: levels, zones, crew (who works there) |
 | templates | Inspection checklists and the hazard each item maps to |
 | inspections | Who inspected what, where, answers and photos |
@@ -67,9 +75,13 @@ checks on hazard reports are labelled "simulated" until a real vision model is c
 
 ## Security in this prototype
 
-- Passwords are stored only as salted scrypt hashes; sign-in errors never reveal whether an email exists.
-- After 5 wrong passwords for one email (or 30 from one network address) sign-in pauses for 15 minutes.
-- The session cookie is encrypted and signed (AES-256-GCM), HTTP-only, and expires after 7 days.
+Because the database is on the device, this MVP is **a demo, not a secure system**: anyone holding
+the device can read or change its data in the browser's storage. Real security comes with the server
+database.
+
+- Passwords are stored only as salted hashes; sign-in errors never reveal whether an email exists.
+- After 5 wrong passwords for one email, sign-in on that tab pauses for 15 minutes.
+- A sign-in lasts 7 days on the device; each tab remembers its own account.
 - Deactivated accounts lose access immediately.
 - Location and device data (EXIF) are removed from uploaded JPEG photos.
 - Standard security headers are sent on every page (no framing, no MIME sniffing, HSTS).

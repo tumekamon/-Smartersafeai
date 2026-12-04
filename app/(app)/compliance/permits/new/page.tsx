@@ -1,5 +1,7 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { sitesFor, peopleFor } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
 import { createPermitAction } from "@/lib/actions/compliance";
@@ -13,8 +15,8 @@ const PERMIT_TYPES = [
   "LOTO",
 ];
 
-export default async function IssuePermitPage() {
-  const user = await getCurrentUser();
+export default function IssuePermitPage() {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageCompliance) redirect("/compliance");
 
   const projects = sitesFor(user);

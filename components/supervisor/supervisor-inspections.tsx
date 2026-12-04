@@ -3,7 +3,7 @@ import type { ComponentType, SVGProps } from "react";
 import type { Inspection, InspectionTemplate, Project, User } from "@/lib/types";
 import { getCorrectiveAction, getFinding, getTemplate, getUser, listInspections, listTemplates } from "@/lib/db";
 import { checkInDay } from "@/lib/check-in";
-import { passRate } from "@/lib/metrics";
+import { passRate, weekStart } from "@/lib/metrics";
 import { Avatar } from "@/components/ui/avatar";
 import { IconAlertTriangle, IconCalendar, IconCheck, IconChevronRight, IconClipboardCheck, IconPlus, IconTrendUp } from "@/components/ui/icons";
 
@@ -65,7 +65,7 @@ export function SupervisorInspections({
   );
   const rows = filtered.slice(0, limit);
 
-  const week = all.filter((i) => Date.parse(i.submittedAt) >= now - 7 * DAY);
+  const week = all.filter((i) => Date.parse(i.submittedAt) >= weekStart(now));
   const weekPass = week.length ? Math.round(week.reduce((s, i) => s + passRate(i), 0) / week.length) : 100;
   const withFindings = all.filter((i) => i.findingIds.length > 0 && Date.parse(i.submittedAt) >= now - 30 * DAY).length;
 

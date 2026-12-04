@@ -1,16 +1,19 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { listCertifications } from "@/lib/db";
 import { isCertificationType } from "@/lib/certifications";
 import { nowMs } from "@/lib/time";
 import { CertificateUploadForm } from "@/components/certifications/certificate-upload-form";
 import { IconChevronLeft } from "@/components/ui/icons";
 
-export default async function NewCertificatePage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const user = await getCurrentUser();
+export default function NewCertificatePage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+  const user = useCurrentUser();
   if (user.readOnly) redirect("/settings/profile");
-  const { type } = await searchParams;
+  const { type } = use(searchParams);
 
   const onFile = Object.fromEntries(
     listCertifications(user.companyId)

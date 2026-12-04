@@ -3,7 +3,7 @@ import type { ComponentType, SVGProps } from "react";
 import type { CorrectiveAction, Project, User } from "@/lib/types";
 import { getUser } from "@/lib/db";
 import { isActionOverdue } from "@/lib/metrics";
-import { countdown, daysLeft, PRIORITY, PRIORITY_DOT, taskTitle } from "@/lib/tasks";
+import { countdown, daysLeft, isOwnFix, PRIORITY, PRIORITY_DOT, taskTitle } from "@/lib/tasks";
 import { timeAgo } from "@/lib/format";
 import { Avatar } from "@/components/ui/avatar";
 import { IconAlertTriangle, IconCheck, IconChevronRight, IconClipboardCheck, IconClock, IconX } from "@/components/ui/icons";
@@ -27,7 +27,10 @@ export function SupervisorFixes({
   filter,
   person,
   now,
+  viewerId,
 }: {
+  /** The supervisor looking: their own fixes are signed off by someone else. */
+  viewerId: string;
   /** Every fix on the supervisor's sites (already limited to `site` when one is picked). */
   tasks: CorrectiveAction[];
   sites: Project[];
@@ -41,7 +44,8 @@ export function SupervisorFixes({
   const byDue = (a: CorrectiveAction, b: CorrectiveAction) => (a.dueAt ?? a.dueDate).localeCompare(b.dueAt ?? b.dueDate);
   const open = scoped.filter((a) => a.status === "open");
   const overdue = open.filter((a) => isActionOverdue(a, now));
-  const check = scoped.filter((a) => a.status === "completed").sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
+  // Waiting for this supervisor: never their own fix (someone else signs that off), as in the sidebar.
+  const check = scoped.filter((a) => a.status === "completed" && !isOwnFix(a, viewerId)).sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
   const done = scoped
     .filter((a) => (a.status === "verified" || a.status === "closed") && now - Date.parse(a.verifiedAt ?? a.closedAt ?? a.createdAt) < 14 * DAY)
     .sort((a, b) => (b.verifiedAt ?? b.closedAt ?? "").localeCompare(a.verifiedAt ?? a.closedAt ?? ""));

@@ -1,4 +1,4 @@
-import "server-only";
+import { Bytes as Buffer } from "@/lib/bytes";
 import type { Evidence } from "@/lib/types";
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;

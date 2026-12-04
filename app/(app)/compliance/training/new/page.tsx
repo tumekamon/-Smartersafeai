@@ -1,5 +1,7 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { peopleFor } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
 import { createCertificationAction } from "@/lib/actions/compliance";
@@ -8,8 +10,8 @@ import { CERTIFICATION_TYPES } from "@/lib/certifications";
 
 const CERT_TYPES = CERTIFICATION_TYPES.map((c) => c.type);
 
-export default async function LogTrainingPage() {
-  const user = await getCurrentUser();
+export default function LogTrainingPage() {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageCompliance) redirect("/compliance");
 
   const people = peopleFor(user).sort((a, b) => a.lastName.localeCompare(b.lastName));

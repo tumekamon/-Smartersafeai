@@ -1,13 +1,17 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { WorkTabs } from "@/components/work-tabs";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getInspection, getProject, getUser, listFindings } from "@/lib/db";
 import { timeAgo } from "@/lib/format";
 import type { Finding, RiskLevel } from "@/lib/types";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
 import { ReviewPanel } from "@/components/review/review-panel";
+import { findingsToReview } from "@/lib/to-assign";
 import { RiskBadge } from "@/components/ui/badges";
 import { Avatar } from "@/components/ui/avatar";
 import { IconCheck, IconMapPin, IconSparkle } from "@/components/ui/icons";
@@ -27,17 +31,17 @@ function queueOrder(a: Finding, b: Finding) {
   return rank[b.riskLevel] - rank[a.riskLevel] || b.createdAt.localeCompare(a.createdAt);
 }
 
-export default async function ReviewPage({
+export default function ReviewPage({
   searchParams,
 }: {
   searchParams: Promise<{ finding?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   const capabilities = getCapabilities(user);
   if (!capabilities.canReviewFindings) redirect("/dashboard");
 
-  const { finding: selectedId } = await searchParams;
-  const queue = listFindings(user.companyId).filter((f) => f.reviewerDecision === "pending").sort(queueOrder);
+  const { finding: selectedId } = use(searchParams);
+  const queue = findingsToReview(user).sort(queueOrder);
   const selected = queue.find((f) => f.id === selectedId) ?? queue[0];
 
   const recent = listFindings(user.companyId)
@@ -139,7 +143,7 @@ export default async function ReviewPage({
   );
 }
 
-async function ReviewWorkspace({ finding, nextHref }: { finding: Finding; nextHref: string }) {
+function ReviewWorkspace({ finding, nextHref }: { finding: Finding; nextHref: string }) {
   const inspection = getInspection(finding.inspectionId);
   const project = getProject(finding.projectId);
   const inspector = getUser(inspection?.inspectorId ?? "");

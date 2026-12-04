@@ -1,21 +1,24 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany, getTemplate } from "@/lib/db";
 import { TemplateMetaForm } from "@/components/settings/template-meta-form";
 import { ChecklistItemRow } from "@/components/settings/checklist-item-row";
 import { AddChecklistItemForm } from "@/components/settings/add-checklist-item-form";
 
-export default async function TemplateSettingsPage({
+export default function TemplateSettingsPage({
   params,
 }: {
   params: Promise<{ templateId: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageTemplates) redirect("/dashboard");
 
-  const { templateId } = await params;
+  const { templateId } = use(params);
   const template = getTemplate(templateId);
   if (!template || template.companyId !== user.companyId || template.system) notFound();
 

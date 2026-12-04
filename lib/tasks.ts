@@ -22,26 +22,28 @@ export const PRIORITY: Record<RiskLevel, { label: string; color: string; within:
   low: { label: "Low", color: "var(--status-good)", within: "Fix within two weeks" },
 };
 
-/** Whole days until the end of the due date (negative = overdue). */
+/**
+ * Calendar days until the due day (0 = due today, 1 = tomorrow). Once past its due time
+ * a task is overdue and this is negative (-1 = up to a day late), so it always agrees
+ * with isOverdue() in lib/fix-window.ts. Days are counted in the same (UTC) calendar as
+ * `dueDate`, so every screen puts a task in the same day.
+ */
 export function daysLeft(a: CorrectiveAction, now: number) {
-  return Math.ceil((new Date(a.dueDate).getTime() + DAY - now) / DAY);
+  const due = dueTime(a);
+  if (due <= now) return -Math.max(1, Math.ceil((now - due) / DAY));
+  // A plain date is due at the end of its day: that day is the due day.
+  const dueDay = Math.floor((a.dueAt ? due : due - 1) / DAY);
+  return dueDay - Math.floor(now / DAY);
 }
 
+/** The long form of countdown(): "Due today", "Due in 3d", "1h 40m left", "2d overdue". Same numbers. */
 export function dueLabel(a: CorrectiveAction, now: number): { text: string; tone: "critical" | "warning" | "neutral" } {
-  // Fixes given an hour window (2h/5h/24h) count down in hours and minutes.
-  if (a.dueAt) {
-    const left = dueTime(a) - now;
-    if (left < 2 * DAY) {
-      return left < 0
-        ? { text: `${formatSpan(left)} over`, tone: "critical" }
-        : { text: `${formatSpan(left)} left`, tone: left < 3 * 3_600_000 ? "critical" : "warning" };
-    }
-  }
-  const d = daysLeft(a, now);
-  if (d < 0) return { text: `${Math.abs(d)}d overdue`, tone: "critical" };
-  if (d === 0) return { text: "Due today", tone: "critical" };
-  if (d === 1) return { text: "Due tomorrow", tone: "warning" };
-  return { text: `Due in ${d}d`, tone: d <= 3 ? "warning" : "neutral" };
+  const c = countdown(a, now);
+  if (c.text.endsWith(" over")) return { text: `${c.text.slice(0, -5)} overdue`, tone: c.tone };
+  if (c.text === "Today") return { text: "Due today", tone: c.tone };
+  const days = c.text.match(/^(\d+)d$/);
+  if (days) return { text: days[1] === "1" ? "Due tomorrow" : `Due in ${days[1]}d`, tone: c.tone };
+  return { text: `${c.text} left`, tone: c.tone };
 }
 
 /** A worker without extra rights only ever sees and acts on their own tasks. */
@@ -74,8 +76,7 @@ export function countdown(a: CorrectiveAction, now: number): { text: string; ton
       return { text: formatSpan(left), tone: left < 3 * 3_600_000 ? "critical" : "warning" };
     }
   }
-  // An exact window counts from its due time; a plain date from the end of that day.
-  const d = a.dueAt ? Math.ceil(left / DAY) : daysLeft(a, now);
+  const d = daysLeft(a, now);
   if (d < 0) return { text: `${-d}d over`, tone: "critical" };
   if (d === 0) return { text: "Today", tone: "critical" };
   return { text: `${d}d`, tone: d <= 3 ? "warning" : "neutral" };

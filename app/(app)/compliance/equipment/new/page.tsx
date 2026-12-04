@@ -1,12 +1,14 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { sitesFor } from "@/lib/scope";
 import { createAssetAction } from "@/lib/actions/compliance";
 import Link from "next/link";
 
-export default async function AddAssetPage() {
-  const user = await getCurrentUser();
+export default function AddAssetPage() {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageSettings) redirect("/compliance");
 
   const projects = sitesFor(user);

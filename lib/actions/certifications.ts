@@ -1,7 +1,5 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { Bytes as Buffer } from "@/lib/bytes";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { createCertification, deleteCertification, getCertification, listCertificationRecords, reviewCertification } from "@/lib/db";
@@ -28,7 +26,7 @@ function sniff(buf: Buffer): { mime: string; ext: string } | null {
  * A person sends one of their own certificates. It's stored as "pending" and only
  * counts once a supervisor or safety manager has checked it against the document.
  */
-export async function submitCertificationAction(
+async function submitCertificationActionImpl(
   _state: CertificationUploadState,
   formData: FormData
 ): Promise<CertificationUploadState> {
@@ -97,7 +95,7 @@ export async function submitCertificationAction(
 }
 
 /** Take back an upload that hasn't been reviewed yet (wrong file, typo in a date). */
-export async function withdrawCertificationAction(formData: FormData): Promise<void> {
+async function withdrawCertificationActionImpl(formData: FormData): Promise<void> {
   const user = await getCurrentUser();
   const cert = getCertification(String(formData.get("certificationId") ?? ""));
   if (cert && cert.userId === user.id && certReview(cert) === "pending") deleteCertification(cert.id);
@@ -110,7 +108,7 @@ export async function withdrawCertificationAction(formData: FormData): Promise<v
  * screens: L1–L3, only for people on their own sites, never their own upload, and a
  * reason is required to turn one down so the worker knows what to fix.
  */
-export async function reviewCertificationAction(formData: FormData): Promise<{ error?: string }> {
+async function reviewCertificationActionImpl(formData: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser();
   const caps = getCapabilities(user);
   if (!caps.canReviewCheckIns && !caps.canManageCompliance) return { error: "You can't review certificates." };
@@ -131,3 +129,7 @@ export async function reviewCertificationAction(formData: FormData): Promise<{ e
   revalidatePath("/settings/profile");
   return {};
 }
+
+export const submitCertificationAction = clientAction(submitCertificationActionImpl);
+export const withdrawCertificationAction = clientAction(withdrawCertificationActionImpl);
+export const reviewCertificationAction = clientAction(reviewCertificationActionImpl);

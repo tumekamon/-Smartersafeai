@@ -1,6 +1,9 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { DEFAULT_TILES, MAX_TILES, TILE_CATALOG } from "@/lib/dashboard-tiles";
@@ -17,17 +20,17 @@ const ERRORS: Record<string, string> = {
 };
 
 /** The admin decides, per role level, what Home shows and which areas appear in the menu. */
-export default async function HomeLayoutSettingsPage({
+export default function HomeLayoutSettingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ role?: string; saved?: string; error?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageSettings) redirect("/dashboard");
   const company = getCompany(user.companyId);
   if (!company) redirect("/dashboard");
 
-  const sp = await searchParams;
+  const sp = use(searchParams);
   const role: UserRole = ROLES.includes(sp.role as UserRole) ? (sp.role as UserRole) : "WORKER";
   const layout = layoutFor(company, role);
   const sections = visibleSections(company, role);

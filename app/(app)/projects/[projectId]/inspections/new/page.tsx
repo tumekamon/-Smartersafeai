@@ -1,5 +1,8 @@
+"use client";
+
+import { use } from "react";
 import { notFound, redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { listTemplates } from "@/lib/db";
 import { accessibleProject } from "@/lib/scope";
@@ -8,16 +11,16 @@ import { assetsForTemplate, outOfService } from "@/lib/equipment-status";
 import { InspectionForm } from "@/components/inspection-form";
 import { isPlainWorker } from "@/components/nav-items";
 
-export default async function NewInspectionPage({
+export default function NewInspectionPage({
   params,
   searchParams,
 }: {
   params: Promise<{ projectId: string }>;
   searchParams: Promise<{ templateId?: string }>;
 }) {
-  const { projectId } = await params;
-  const { templateId } = await searchParams;
-  const user = await getCurrentUser();
+  const { projectId } = use(params);
+  const { templateId } = use(searchParams);
+  const user = useCurrentUser();
   // Only sites this person works on; others read as "not found".
   const project = accessibleProject(user, projectId);
   if (!project) notFound();

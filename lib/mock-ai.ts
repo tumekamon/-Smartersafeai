@@ -1,4 +1,3 @@
-import "server-only";
 import { riskForGrade } from "@/lib/checklist-answers";
 import type { Finding, Inspection, InspectionTemplate } from "@/lib/types";
 

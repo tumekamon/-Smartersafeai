@@ -1,5 +1,7 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { NoSiteNotice } from "@/components/site/no-site-notice";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
@@ -14,13 +16,13 @@ const TYPES: { value: string; label: string }[] = [
   { value: "illness", label: "Illness" },
 ];
 
-export default async function NewIncidentPage() {
-  const user = await getCurrentUser();
+export default function NewIncidentPage() {
+  const user = useCurrentUser();
   if (getCapabilities(user).isReadOnly) redirect("/dashboard");
 
-  const projects = await workingSites(user);
+  const projects = workingSites(user);
   const fields = getCompany(user.companyId)?.incidentFields ?? [];
-  const people = (await workingPeople(user)).sort((a, b) => a.lastName.localeCompare(b.lastName));
+  const people = workingPeople(user).sort((a, b) => a.lastName.localeCompare(b.lastName));
   if (projects.length === 0) {
     return (
       <div className="max-w-2xl space-y-6">

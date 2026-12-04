@@ -1,5 +1,8 @@
+"use client";
+
+import { use } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { workingSites } from "@/lib/site-focus";
@@ -8,16 +11,16 @@ import { NoSiteNotice } from "@/components/site/no-site-notice";
 import Link from "next/link";
 import { IconX } from "@/components/ui/icons";
 
-export default async function NewHazardReportPage({
+export default function NewHazardReportPage({
   searchParams,
 }: {
   searchParams: Promise<{ project?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   if (!getCapabilities(user).canSubmitInspections) redirect("/dashboard");
-  const { project } = await searchParams;
+  const { project } = use(searchParams);
 
-  const sites = (await workingSites(user)).filter((p) => p.status === "active");
+  const sites = workingSites(user).filter((p) => p.status === "active");
   const categories = getCompany(user.companyId)?.hazardCategories ?? [];
 
   return (

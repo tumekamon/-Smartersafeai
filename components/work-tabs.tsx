@@ -1,12 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import type { User } from "@/lib/types";
 import type { Capabilities } from "@/lib/authz";
 import { listCorrectiveActions, listFindings, listInspections } from "@/lib/db";
 import { nowMs } from "@/lib/time";
+import { weekStart, isChecklist } from "@/lib/metrics";
 import { siteIdsFor } from "@/lib/scope";
-import { workingSiteIds } from "@/lib/site-focus";
+import { countSiteIds } from "@/lib/site-focus";
 import { IconClipboardCheck, IconSparkle, IconWrench } from "@/components/ui/icons";
-import { findingsToAssign } from "@/lib/to-assign";
+import { findingsToAssign, findingsToReview } from "@/lib/to-assign";
+import { isOwnFix } from "@/lib/tasks";
 
 type WorkTab = "review" | "assign" | "inspections" | "fixes";
 
@@ -17,7 +21,7 @@ export function workTabsFor(user: User, caps: Capabilities, sites: Set<string> =
   const tasksOnly = user.role === "WORKER" && !caps.canVerifyActions && !caps.canReviewFindings;
   const tabs: { id: WorkTab; href: string; label: string; count?: number; Icon: typeof IconSparkle }[] = [];
   if (caps.canReviewFindings) {
-    const pending = listFindings(user.companyId).filter((f) => f.reviewerDecision === "pending").length;
+    const pending = findingsToReview(user).length;
     tabs.push({ id: "review", href: "/review", label: "To review", count: pending, Icon: IconSparkle });
   }
   // Flow rule 2: confirmed hazards wait here until someone is picked to fix them.
@@ -26,19 +30,28 @@ export function workTabsFor(user: User, caps: Capabilities, sites: Set<string> =
     tabs.push({ id: "assign", href: "/assign", label: "To assign", count: toAssign, Icon: IconWrench });
   }
   if (!caps.isReadOnly && !tasksOnly) {
-    const week = nowMs() - 7 * 86_400_000;
-    const recent = listInspections(user.companyId).filter((i) => sites.has(i.projectId) && new Date(i.submittedAt).getTime() >= week).length;
-    tabs.push({ id: "inspections", href: "/inspections", label: "Inspections · 7d", count: recent, Icon: IconClipboardCheck });
+    const week = weekStart(nowMs());
+    const recent = listInspections(user.companyId).filter((i) => sites.has(i.projectId) && isChecklist(i) && new Date(i.submittedAt).getTime() >= week).length;
+    tabs.push({ id: "inspections", href: "/inspections", label: "Inspections this week", count: recent, Icon: IconClipboardCheck });
   }
+  // The count matches what the Fixes page leads with for this person: a worker's open tasks,
+  // a supervisor's fixes waiting for their sign-off (as in their sidebar), everyone else's in progress.
+  const supervisor = user.role === "SUPERVISOR" && !caps.isReadOnly;
   const open = listCorrectiveActions(user.companyId).filter((a) =>
-    tasksOnly ? a.assignedToId === user.id && a.status === "open" && sites.has(a.projectId) : sites.has(a.projectId) && a.status !== "closed"
+    !sites.has(a.projectId)
+      ? false
+      : tasksOnly
+        ? a.assignedToId === user.id && a.status === "open"
+        : supervisor
+          ? a.status === "completed" && !isOwnFix(a, user.id)
+          : a.status !== "closed"
   ).length;
   tabs.push({ id: "fixes", href: "/corrective-actions", label: tasksOnly ? "My tasks" : "Fixes", count: open, Icon: IconWrench });
   return tabs;
 }
 
-export async function WorkTabs({ user, caps, active }: { user: User; caps: Capabilities; active: WorkTab }) {
-  const tabs = workTabsFor(user, caps, await workingSiteIds(user));
+export function WorkTabs({ user, caps, active }: { user: User; caps: Capabilities; active: WorkTab }) {
+  const tabs = workTabsFor(user, caps, countSiteIds(user));
   if (tabs.length < 2) return null;
 
   return (

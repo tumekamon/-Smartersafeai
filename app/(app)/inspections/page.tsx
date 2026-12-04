@@ -1,11 +1,14 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import { WorkTabs } from "@/components/work-tabs";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { siteIdsFor, sitesFor } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
 import { getProject, getTemplate, getUser, listInspections, listTemplates } from "@/lib/db";
-import { passRate } from "@/lib/metrics";
+import { passRate, weekStart, isChecklist } from "@/lib/metrics";
 import { timeAgo } from "@/lib/format";
 import { Avatar } from "@/components/ui/avatar";
 import { InspectionStatusBadge } from "@/components/ui/badges";
@@ -29,16 +32,16 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
   );
 }
 
-export default async function InspectionsPage({
+export default function InspectionsPage({
   searchParams,
 }: {
   searchParams: Promise<{ project?: string; template?: string; result?: string; limit?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
   if (caps.isReadOnly || (user.role === "WORKER" && !caps.canVerifyActions && !caps.canReviewFindings)) redirect("/dashboard");
 
-  const sp = await searchParams;
+  const sp = use(searchParams);
   const limit = Math.min(200, Number(sp.limit) || PAGE);
 
   // A supervisor gets the CRM-style list with today's checklists beside it.
@@ -68,9 +71,9 @@ export default async function InspectionsPage({
   );
   const rows = filtered.slice(0, limit);
 
-  const week = all.filter((i) => new Date(i.submittedAt).getTime() >= nowMs() - 7 * DAY);
+  const week = all.filter((i) => isChecklist(i) && new Date(i.submittedAt).getTime() >= weekStart(nowMs()));
   const weekPass = week.length ? Math.round(week.reduce((s, i) => s + passRate(i), 0) / week.length) : 100;
-  const withFindings = all.filter((i) => i.findingIds.length > 0 && new Date(i.submittedAt).getTime() >= nowMs() - 30 * DAY).length;
+  const withFindings = all.filter((i) => isChecklist(i) && i.findingIds.length > 0 && new Date(i.submittedAt).getTime() >= nowMs() - 30 * DAY).length;
 
   const q = (over: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -88,7 +91,7 @@ export default async function InspectionsPage({
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           { label: "This week", value: week.length, sub: "inspections logged" },
-          { label: "Avg. pass rate", value: `${weekPass}%`, sub: "last 7 days" },
+          { label: "Avg. pass rate", value: `${weekPass}%`, sub: "this week" },
           { label: "With findings", value: withFindings, sub: "last 30 days" },
           { label: "Showing", value: filtered.length, sub: "matching filters" },
         ].map((s) => (

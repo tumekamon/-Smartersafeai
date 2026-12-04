@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { addIncidentFieldAction, moveIncidentFieldAction, removeIncidentFieldAction } from "@/lib/actions/incidents";
@@ -10,8 +12,8 @@ import { IconAlertTriangle, IconPlus, IconTrash } from "@/components/ui/icons";
 const KIND_LABEL = { text: "Short answer", choice: "Pick one", yesno: "Yes / No" } as const;
 
 /** The admin adds the company's own questions to the standard incident report (Oct 9 review). */
-export default async function IncidentFormSettingsPage() {
-  const user = await getCurrentUser();
+export default function IncidentFormSettingsPage() {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canManageSettings) redirect("/dashboard");
   const fields = getCompany(user.companyId)?.incidentFields ?? [];
 

@@ -1,4 +1,3 @@
-import "server-only";
 import { getCapabilities } from "@/lib/authz";
 import { getCorrectiveAction } from "@/lib/db";
 import { accessibleProject } from "@/lib/scope";

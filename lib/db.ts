@@ -1,4 +1,3 @@
-import "server-only";
 import { buildSeed, type Store } from "@/lib/seed";
 import { effectiveCertifications } from "@/lib/certifications";
 import type { RoleLayout } from "@/lib/home-layout";
@@ -35,16 +34,32 @@ import type {
 } from "@/lib/types";
 
 /**
- * In-memory data layer standing in for the Postgres backend planned for Sprint 1.
- * Cached on `globalThis` so dev-mode module reloads don't reseed it.
+ * The data layer. It runs in the browser: the whole database is this one `store`
+ * object, loaded from and saved to the device's localStorage by lib/local-db.ts, so
+ * every account on one device sees the same data and it survives reloads and
+ * restarts. Every read and write still goes through the functions below, so a real
+ * backend (e.g. Postgres) can replace this file later without touching the screens.
  */
 
-const globalForStore = globalThis as unknown as { __smartsafeStoreV14?: Store };
+export let store: Store = emptyStore();
 
-export const store: Store = globalForStore.__smartsafeStoreV14 ?? buildSeed(new Date());
+export function emptyStore(): Store {
+  return {
+    companies: [], users: [], projects: [], templates: [], inspections: [], findings: [],
+    correctiveActions: [], certifications: [], permits: [], ppeItems: [], assets: [], gcNotices: [],
+    incidents: [], checkIns: [], dailyReports: [], inboxSeen: {}, outboxReceipts: {},
+    credentials: {}, workingSiteByUser: {},
+  };
+}
 
-if (!globalForStore.__smartsafeStoreV14) {
-  globalForStore.__smartsafeStoreV14 = store;
+/** A fresh copy of the demo data, dated from now. */
+export function seedStore(): Store {
+  return { ...buildSeed(new Date()), credentials: {}, workingSiteByUser: {} };
+}
+
+/** Swaps in a loaded (or freshly seeded) database. Only lib/local-db.ts calls this. */
+export function installStore(next: Store) {
+  store = next;
 }
 
 function nextId(prefix: string) {

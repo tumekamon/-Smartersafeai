@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import {
@@ -18,7 +15,7 @@ import type { CertificationType, SiteLocation, GcNoticeStatus, GcNoticePriority,
 
 const PERMIT_TYPES: PermitType[] = ["Hot Work", "Confined Space", "Excavation", "Energized Work"];
 
-export async function createCertificationAction(formData: FormData) {
+async function createCertificationActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canManageCompliance) {
     throw new Error("You do not have permission to add certifications.");
@@ -46,7 +43,7 @@ export async function createCertificationAction(formData: FormData) {
   redirect("/compliance?tab=training");
 }
 
-export async function createPermitAction(formData: FormData) {
+async function createPermitActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canManageCompliance) {
     throw new Error("You do not have permission to issue permits.");
@@ -86,7 +83,7 @@ export async function createPermitAction(formData: FormData) {
   redirect("/compliance?tab=permits");
 }
 
-export async function createPpeItemAction(formData: FormData) {
+async function createPpeItemActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canManageSettings) {
     throw new Error("Only an administrator can manage PPE.");
@@ -113,7 +110,7 @@ export async function createPpeItemAction(formData: FormData) {
   redirect("/compliance?tab=ppe");
 }
 
-export async function createAssetAction(formData: FormData) {
+async function createAssetActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canManageSettings) {
     throw new Error("Only an administrator can manage assets.");
@@ -140,7 +137,7 @@ export async function createAssetAction(formData: FormData) {
   redirect("/compliance?tab=equipment");
 }
 
-export async function createGcNoticeAction(formData: FormData) {
+async function createGcNoticeActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canManageCompliance) {
     throw new Error("You do not have permission to raise GC notices.");
@@ -171,3 +168,9 @@ export async function createGcNoticeAction(formData: FormData) {
   revalidatePath("/compliance");
   redirect("/compliance?tab=notices");
 }
+
+export const createCertificationAction = clientAction(createCertificationActionImpl);
+export const createPermitAction = clientAction(createPermitActionImpl);
+export const createPpeItemAction = clientAction(createPpeItemActionImpl);
+export const createAssetAction = clientAction(createAssetActionImpl);
+export const createGcNoticeAction = clientAction(createGcNoticeActionImpl);

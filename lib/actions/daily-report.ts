@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { saveDailyReport } from "@/lib/db";
@@ -10,7 +7,7 @@ import { checkInDay } from "@/lib/check-in";
 import { dailySnapshot } from "@/lib/daily-report";
 
 /** The supervisor sends the 08:00 report for a site they run (design S05). */
-export async function submitDailyReport(formData: FormData) {
+async function submitDailyReportImpl(formData: FormData) {
   const user = await getCurrentUser();
   const caps = getCapabilities(user);
   if (caps.isReadOnly || !caps.canVerifyActions) throw new Error("Only supervisors send the daily site report.");
@@ -38,3 +35,5 @@ export async function submitDailyReport(formData: FormData) {
   revalidatePath("/daily-reports");
   redirect("/dashboard?reportSent=1");
 }
+
+export const submitDailyReport = clientAction(submitDailyReportImpl);

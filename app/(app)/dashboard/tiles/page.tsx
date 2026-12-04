@@ -1,13 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { MAX_TILES, TILE_CATALOG, tilesFor } from "@/lib/dashboard-tiles";
 import { TilePicker } from "@/components/dashboard/tile-picker";
 
-export default async function DashboardTilesPage() {
-  const user = await getCurrentUser();
+export default function DashboardTilesPage() {
+  const user = useCurrentUser();
   if (!getCapabilities(user).canCustomizeDashboard) redirect("/dashboard");
   if (getCompany(user.companyId)?.allowPersonalTiles === false) redirect("/dashboard");
 

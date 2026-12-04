@@ -1,4 +1,3 @@
-import "server-only";
 
 /**
  * Slows down password guessing: after 5 failed sign-ins for one email, or 30 from one

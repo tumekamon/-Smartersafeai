@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCheckInForDay } from "@/lib/db";
 import { workingSites } from "@/lib/site-focus";
@@ -11,13 +13,13 @@ import { CheckInBanner } from "@/components/check-in-status";
 import { IconChevronLeft } from "@/components/ui/icons";
 
 /** Start-of-day PPE check-in (design canvas W03). */
-export default async function CheckInPage() {
-  const user = await getCurrentUser();
+export default function CheckInPage() {
+  const user = useCurrentUser();
   if (!getCapabilities(user).mustCheckIn) redirect("/dashboard");
 
   const now = nowMs();
   const today = getCheckInForDay(user.companyId, user.id, checkInDay(now));
-  const sites = (await workingSites(user)).filter((p) => p.status === "active");
+  const sites = workingSites(user).filter((p) => p.status === "active");
   const done = today && today.status !== "rejected";
   const date = new Date(now).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 

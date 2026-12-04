@@ -394,8 +394,8 @@ Machine tags are saved trimmed, with single spaces, in capitals, up to 40 charac
 2. Word every statement so that passing is safe: "Cut is free of water", not "Is there water?".
 3. Add it to `CHECKLIST_LIBRARY` with a unique `id`, and set `cadence`, `answerScale` and `leadOnly`.
 4. Use categories from the company's `hazardCategories` in `lib/seed.ts`.
-5. Restart the server (section 13: data is in memory). If the store's shape changed, bump the
-   `__smartsafeStoreV…` key in `lib/db.ts`.
+5. Press **Reset demo data** (sign-in page or More) so the device reseeds. If the store's shape
+   changed, bump the `smartsafe.db.v…` key in `lib/local-db.ts`.
 
 Add new rows **at the end** of a section, and new sections at the end. Ids come from position
 (`s3_2`), so inserting in the middle would match old answers to the wrong check once data is kept.
@@ -411,7 +411,7 @@ checklist goes into a section called "Checks".
 
 | Limit | Effect |
 |---|---|
-| Data is in memory | Everything resets on restart |
+| Data is on the device (localStorage) | Each device has its own copy; Reset demo data reseeds it |
 | No draft saving | Leaving the form loses the answers |
 | Not available offline | Unlike hazard reports and fixes |
 | In-app alerts only | Nothing reaches a closed phone |

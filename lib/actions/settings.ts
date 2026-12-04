@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import {
@@ -44,7 +41,7 @@ function requireOwnTemplate(companyId: string, templateId: string) {
   return template;
 }
 
-export async function updateBrandingAction(formData: FormData) {
+async function updateBrandingActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const name = String(formData.get("name") ?? "");
   const primaryColor = String(formData.get("primaryColor") ?? "");
@@ -55,7 +52,7 @@ export async function updateBrandingAction(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
-export async function addCategoryAction(formData: FormData) {
+async function addCategoryActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
@@ -64,7 +61,7 @@ export async function addCategoryAction(formData: FormData) {
   revalidatePath("/settings");
 }
 
-export async function removeCategoryAction(formData: FormData) {
+async function removeCategoryActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const name = String(formData.get("name") ?? "");
 
@@ -73,7 +70,7 @@ export async function removeCategoryAction(formData: FormData) {
   revalidatePath("/settings");
 }
 
-export async function createTemplateAction(formData: FormData) {
+async function createTemplateActionImpl(formData: FormData) {
   const user = await requireTemplateAccess();
   const name = String(formData.get("name") ?? "").trim();
   const evidenceRequirement = String(formData.get("evidenceRequirement") ?? "optional") as EvidenceRequirement;
@@ -85,7 +82,7 @@ export async function createTemplateAction(formData: FormData) {
   redirect(`/settings/templates/${template.id}`);
 }
 
-export async function updateTemplateAction(formData: FormData) {
+async function updateTemplateActionImpl(formData: FormData) {
   const user = await requireTemplateAccess();
   const id = String(formData.get("templateId") ?? "");
   requireOwnTemplate(user.companyId, id);
@@ -98,7 +95,7 @@ export async function updateTemplateAction(formData: FormData) {
   revalidatePath("/settings");
 }
 
-export async function deleteTemplateAction(formData: FormData) {
+async function deleteTemplateActionImpl(formData: FormData) {
   const user = await requireTemplateAccess();
   const id = String(formData.get("templateId") ?? "");
   requireOwnTemplate(user.companyId, id);
@@ -119,7 +116,7 @@ function readHazardProfile(formData: FormData): HazardProfile {
   };
 }
 
-export async function addChecklistItemAction(formData: FormData) {
+async function addChecklistItemActionImpl(formData: FormData) {
   const user = await requireTemplateAccess();
   const templateId = String(formData.get("templateId") ?? "");
   requireOwnTemplate(user.companyId, templateId);
@@ -130,7 +127,7 @@ export async function addChecklistItemAction(formData: FormData) {
   revalidatePath(`/settings/templates/${templateId}`);
 }
 
-export async function updateChecklistItemAction(formData: FormData) {
+async function updateChecklistItemActionImpl(formData: FormData) {
   const user = await requireTemplateAccess();
   const templateId = String(formData.get("templateId") ?? "");
   requireOwnTemplate(user.companyId, templateId);
@@ -141,7 +138,7 @@ export async function updateChecklistItemAction(formData: FormData) {
   revalidatePath(`/settings/templates/${templateId}`);
 }
 
-export async function removeChecklistItemAction(formData: FormData) {
+async function removeChecklistItemActionImpl(formData: FormData) {
   const user = await requireTemplateAccess();
   const templateId = String(formData.get("templateId") ?? "");
   requireOwnTemplate(user.companyId, templateId);
@@ -151,3 +148,13 @@ export async function removeChecklistItemAction(formData: FormData) {
   if (!ok) throw new Error("This item already has inspection responses recorded and can't be removed.");
   revalidatePath(`/settings/templates/${templateId}`);
 }
+
+export const updateBrandingAction = clientAction(updateBrandingActionImpl);
+export const addCategoryAction = clientAction(addCategoryActionImpl);
+export const removeCategoryAction = clientAction(removeCategoryActionImpl);
+export const createTemplateAction = clientAction(createTemplateActionImpl);
+export const updateTemplateAction = clientAction(updateTemplateActionImpl);
+export const deleteTemplateAction = clientAction(deleteTemplateActionImpl);
+export const addChecklistItemAction = clientAction(addChecklistItemActionImpl);
+export const updateChecklistItemAction = clientAction(updateChecklistItemActionImpl);
+export const removeChecklistItemAction = clientAction(removeChecklistItemActionImpl);

@@ -1,7 +1,10 @@
-import { getCurrentUser } from "@/lib/dal";
+"use client";
+
+import { useCurrentUser } from "@/lib/dal";
 import { switchableSites, usesWorkingSite, workingSite, workingSites } from "@/lib/site-focus";
 import { hiddenModules } from "@/lib/home-layout";
-import { getCompany, listCorrectiveActions, listFindings } from "@/lib/db";
+import { getCompany, listCorrectiveActions } from "@/lib/db";
+import { findingsToReview } from "@/lib/to-assign";
 import { getCapabilities } from "@/lib/authz";
 import { brandVars } from "@/lib/color";
 import { Topbar } from "@/components/topbar";
@@ -16,15 +19,15 @@ import { sitesFor } from "@/lib/scope";
 import { certSummary } from "@/lib/worker-summary";
 import { nowMs } from "@/lib/time";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const user = useCurrentUser();
   const company = getCompany(user.companyId);
   const caps = getCapabilities(user);
   // Workers see one working site at a time; quick actions and badges follow it.
-  const projects = (await workingSites(user)).filter((p) => p.status === "active");
+  const projects = workingSites(user).filter((p) => p.status === "active");
   const siteIds = new Set(projects.map((p) => p.id));
   const myOpen = listCorrectiveActions(user.companyId).filter((a) => a.assignedToId === user.id && a.status === "open");
-  const current = usesWorkingSite(user) ? await workingSite(user) : undefined;
+  const current = usesWorkingSite(user) ? workingSite(user) : undefined;
   const siteSwitch = current
     ? {
         currentId: current.id,
@@ -39,7 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // The Work badge counts what this person must act on: findings to review for
   // safety professionals, their own open tasks for everyone else.
   const workBadge = caps.canReviewFindings
-    ? listFindings(user.companyId).filter((f) => f.reviewerDecision === "pending").length
+    ? findingsToReview(user).length
     : caps.isReadOnly
       ? 0
       : myOpen.filter((a) => !usesWorkingSite(user) || siteIds.has(a.projectId)).length;

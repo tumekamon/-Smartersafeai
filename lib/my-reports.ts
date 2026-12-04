@@ -1,4 +1,3 @@
-import "server-only";
 import { getInspection, getUser, listCorrectiveActions, listFindings, listIncidents } from "@/lib/db";
 import { accessibleProject } from "@/lib/scope";
 import type { CorrectiveAction, Evidence, Finding, Incident, Project, User } from "@/lib/types";

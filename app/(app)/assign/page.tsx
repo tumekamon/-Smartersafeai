@@ -1,10 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getProject, getUser } from "@/lib/db";
 import { findingsToAssign } from "@/lib/to-assign";
-import { workingSiteIds } from "@/lib/site-focus";
+import { countSiteIds } from "@/lib/site-focus";
 import { timeAgo } from "@/lib/format";
 import { WorkTabs } from "@/components/work-tabs";
 
@@ -19,12 +21,12 @@ const DOT = {
  * "To assign" (design S02, flow rule 2): confirmed hazards on this person's sites
  * that nobody has been given yet. Tapping one opens Assign a fix with it filled in.
  */
-export default async function AssignPage() {
-  const user = await getCurrentUser();
+export default function AssignPage() {
+  const user = useCurrentUser();
   const caps = getCapabilities(user);
   if (!caps.canCreateCorrectiveActions || caps.isReadOnly) redirect("/work");
 
-  const sites = await workingSiteIds(user);
+  const sites = countSiteIds(user);
   const items = findingsToAssign(user).filter((f) => sites.has(f.projectId));
 
   return (

@@ -1,4 +1,7 @@
-import { getCurrentUser } from "@/lib/dal";
+"use client";
+
+import { use } from "react";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getProject } from "@/lib/db";
 import { isSiteScoped, sitesFor } from "@/lib/scope";
@@ -9,14 +12,14 @@ import { ClientDashboard } from "@/components/dashboard/client-dashboard";
 import { AdminSetup } from "@/components/dashboard/admin-setup";
 import { SupervisorDashboard } from "@/components/dashboard/supervisor-dashboard";
 
-export default async function DashboardPage({
+export default function DashboardPage({
   searchParams,
 }: {
   searchParams: Promise<{ project?: string; view?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const user = useCurrentUser();
   const capabilities = getCapabilities(user);
-  const { project, view } = await searchParams;
+  const { project, view } = use(searchParams);
 
   if (capabilities.isReadOnly) return <ClientDashboard user={user} />;
   // The owner lands on Setup (design AP1); the safety picture is one tap away.
@@ -32,7 +35,7 @@ export default async function DashboardPage({
     return <SupervisorDashboard user={user} sites={active} site={active.find((s) => s.id === project)} />;
   }
   if (!capabilities.canViewOrgDashboard) {
-    return <WorkerDashboard user={user} site={await workingSite(user)} />;
+    return <WorkerDashboard user={user} site={workingSite(user)} />;
   }
 
   return (

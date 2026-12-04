@@ -1,8 +1,11 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
 import type { ComponentType, SVGProps } from "react";
 import { redirect } from "next/navigation";
 import { nowMs } from "@/lib/time";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { moduleVisible } from "@/lib/home-layout";
@@ -88,10 +91,10 @@ function stepsOf(r: MyReport): Step[] {
  * cards, then the reports on the left and the chosen one on the right (its photo, where
  * it has got to, and what safety said). On phones the detail opens above the list.
  */
-export default async function MyReportsPage({ searchParams }: { searchParams: Promise<{ tab?: string; r?: string; sent?: string }> }) {
-  const user = await getCurrentUser();
+export default function MyReportsPage({ searchParams }: { searchParams: Promise<{ tab?: string; r?: string; sent?: string }> }) {
+  const user = useCurrentUser();
   if (getCapabilities(user).isReadOnly) redirect("/dashboard");
-  const sp = await searchParams;
+  const sp = use(searchParams);
   const now = nowMs();
   const tab: Tab = sp.tab === "open" || sp.tab === "closed" ? sp.tab : "all";
   const incidentsOn = moduleVisible(getCompany(user.companyId), user, "incidents");

@@ -1,5 +1,8 @@
+"use client";
+
+import type { User } from "@/lib/types";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { moduleVisible } from "@/lib/home-layout";
 import { getCompany, listIncidents } from "@/lib/db";
@@ -10,8 +13,9 @@ import { isOpenReport, myReports } from "@/lib/my-reports";
 import { unreadCount } from "@/lib/notifications";
 import { isPlainWorker } from "@/components/nav-items";
 import { logout } from "@/lib/actions/auth";
-import { getTheme } from "@/lib/theme";
+import { getTheme } from "@/lib/theme-client";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ResetDemoData } from "@/components/reset-demo-data";
 import { WorkerMenu } from "@/components/worker/worker-menu";
 import { certSummary } from "@/lib/worker-summary";
 import {
@@ -29,14 +33,14 @@ import {
 } from "@/components/ui/icons";
 
 /** Everything that isn't daily site work, as big tiles: one tap, no hunting through menus. */
-export default async function MorePage() {
-  const user = await getCurrentUser();
+export default function MorePage() {
+  const user = useCurrentUser();
   if (isPlainWorker(user)) return <WorkerMore user={user} />;
   const caps = getCapabilities(user);
   // Count only the sites this person works on, matching the list behind the tile.
   const activeProjects = sitesFor(user).filter((p) => p.status === "active").length;
   // Same scope as the Incidents page: a worker's working site, everyone else their sites.
-  const incidentSites = await workingSiteIds(user);
+  const incidentSites = workingSiteIds(user);
   const openIncidents = listIncidents(user.companyId).filter((i) => i.status !== "closed" && incidentSites.has(i.projectId)).length;
 
   // Worker-only tiles: their own reports, notifications and the emergency screen.
@@ -92,7 +96,15 @@ export default async function MorePage() {
           <span className="block text-base font-bold">Appearance</span>
           <span className="block text-sm text-foreground/60">Light, dark or match the phone</span>
         </span>
-        <ThemeToggle theme={await getTheme()} />
+        <ThemeToggle theme={getTheme()} />
+      </section>
+
+      <section className="card flex flex-wrap items-center justify-between gap-4 p-4">
+        <span>
+          <span className="block text-base font-bold">Demo data</span>
+          <span className="block text-sm text-foreground/60">Saved on this device for every account. Reset to start the walk-through again.</span>
+        </span>
+        <ResetDemoData afterReset="/dashboard" />
       </section>
 
       <form action={logout} className="lg:hidden">
@@ -109,9 +121,9 @@ export default async function MorePage() {
  * A worker's menu as a page (desktop; on phones the More tab opens the same menu as a
  * sheet). Same contents: who you are, Emergency, shortcuts, working site, settings.
  */
-async function WorkerMore({ user }: { user: Awaited<ReturnType<typeof getCurrentUser>> }) {
+function WorkerMore({ user }: { user: User }) {
   const now = nowMs();
-  const site = await workingSite(user);
+  const site = workingSite(user);
   const data = {
     user,
     site,
@@ -119,7 +131,7 @@ async function WorkerMore({ user }: { user: Awaited<ReturnType<typeof getCurrent
     certsDue: certSummary(user, now).due.length,
     unread: unreadCount(user, now),
     incidents: moduleVisible(getCompany(user.companyId), user, "incidents"),
-    theme: await getTheme(),
+    theme: getTheme(),
   };
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -128,6 +140,13 @@ async function WorkerMore({ user }: { user: Awaited<ReturnType<typeof getCurrent
         <h1 className="disp text-[32px] leading-tight sm:text-[36px]">Menu</h1>
       </header>
       <WorkerMenu variant="page" data={data} />
+      <section className="card flex flex-wrap items-center justify-between gap-4 p-4">
+        <span>
+          <span className="block text-base font-bold">Demo data</span>
+          <span className="block text-sm text-foreground/60">Saved on this device for every account. Reset to start the walk-through again.</span>
+        </span>
+        <ResetDemoData afterReset="/dashboard" />
+      </section>
     </div>
   );
 }

@@ -1,5 +1,8 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { updateProfileAction } from "@/lib/actions/users";
 import { logout } from "@/lib/actions/auth";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
@@ -27,11 +30,11 @@ function Disclosure({ title, children }: { title: string; children: React.ReactN
  * My profile (design canvas W12): who you are, "01 / My certificates" and "02 / Account"
  * (your details, password, sign out). Details and password open in place.
  */
-export default async function ProfileSettingsPage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
-  const user = await getCurrentUser();
-  const { sent } = await searchParams;
+export default function ProfileSettingsPage({ searchParams }: { searchParams: Promise<{ sent?: string }> }) {
+  const user = useCurrentUser();
+  const { sent } = use(searchParams);
   const records = user.readOnly ? [] : listCertificationRecords(user.companyId, { userId: user.id });
-  const site = usesWorkingSite(user) ? await workingSite(user) : undefined;
+  const site = usesWorkingSite(user) ? workingSite(user) : undefined;
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`;
 
   return (

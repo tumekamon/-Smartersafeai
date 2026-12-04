@@ -1,5 +1,8 @@
+"use client";
+
+import { use } from "react";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { moduleVisible } from "@/lib/home-layout";
@@ -27,11 +30,11 @@ import {
  * 911 and the site line, who's first-aid trained, where to gather, the nearest ER,
  * and how to stop work. Kept on the phone so it opens even with no signal.
  */
-export default async function EmergencyPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
-  const user = await getCurrentUser();
-  const { site: siteParam } = await searchParams;
+export default function EmergencyPage({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
+  const user = useCurrentUser();
+  const { site: siteParam } = use(searchParams);
   const site = usesWorkingSite(user)
-    ? await workingSite(user)
+    ? workingSite(user)
     : accessibleProject(user, siteParam) ?? sitesFor(user).find((p) => p.status === "active");
   const canReport = !getCapabilities(user).isReadOnly;
   const incidents = moduleVisible(getCompany(user.companyId), user, "incidents");

@@ -1,11 +1,10 @@
-import "server-only";
 import {
   closureStats,
   isActionOverdue,
   passRate,
   trainingSummary,
   weeklySeries,
-} from "@/lib/metrics";
+  weekStart, isChecklist } from "@/lib/metrics";
 import { listCorrectiveActions, listFindings, listIncidents, listInspections } from "@/lib/db";
 import { nowMs } from "@/lib/time";
 import type { ModuleId } from "@/lib/home-layout";
@@ -107,7 +106,7 @@ export function tileValue(id: TileId, companyId: string, projectId?: string): Ti
       return { value: d.toFixed(1), raw: d };
     }
     case "pass_rate_week": {
-      const week = inProject(listInspections(companyId)).filter((i) => new Date(i.submittedAt).getTime() >= now - 7 * DAY);
+      const week = inProject(listInspections(companyId)).filter((i) => isChecklist(i) && new Date(i.submittedAt).getTime() >= weekStart(now));
       const rate = week.length ? Math.round(week.reduce((sum, i) => sum + passRate(i), 0) / week.length) : 100;
       return { value: `${rate}%`, raw: rate, href: "/inspections" };
     }

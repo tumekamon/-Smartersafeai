@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { nowMs } from "@/lib/time";
-import { getCurrentUser } from "@/lib/dal";
+import { useCurrentUser } from "@/lib/dal";
 import { noticesFor, seenSince, type Notice, type NoticeTone } from "@/lib/notifications";
 import { MarkSeen } from "@/components/notifications/mark-seen";
 import { IconChevronLeft } from "@/components/ui/icons";
@@ -22,8 +24,8 @@ function stamp(iso: string, now: number) {
 }
 
 /** Everything that changed for the worker (design canvas W09): new on top, the rest after. */
-export default async function NotificationsPage() {
-  const user = await getCurrentUser();
+export default function NotificationsPage() {
+  const user = useCurrentUser();
   const now = nowMs();
   const seen = seenSince(user, now);
   const notices = noticesFor(user, now);

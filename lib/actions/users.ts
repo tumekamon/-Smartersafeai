@@ -1,6 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
+import { clientAction, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { addCrewMember, createUser, findUserByEmail, getProject, getUser, updateUser } from "@/lib/db";
@@ -16,7 +14,7 @@ async function requireSettingsAccess() {
   return user;
 }
 
-export async function inviteUserAction(formData: FormData) {
+async function inviteUserActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   // The design asks for one "Full name" field; older forms still send first/last.
   const full = String(formData.get("name") ?? "").trim().split(/\s+/).filter(Boolean);
@@ -40,7 +38,7 @@ export async function inviteUserAction(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
-export async function updateUserRoleAction(formData: FormData) {
+async function updateUserRoleActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const userId = String(formData.get("userId") ?? "");
   const role = String(formData.get("role") ?? "") as UserRole;
@@ -53,7 +51,7 @@ export async function updateUserRoleAction(formData: FormData) {
   revalidatePath("/settings/team");
 }
 
-export async function setUserActiveAction(formData: FormData) {
+async function setUserActiveActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const userId = String(formData.get("userId") ?? "");
   const active = formData.get("active") === "true";
@@ -65,7 +63,7 @@ export async function setUserActiveAction(formData: FormData) {
   revalidatePath("/settings/team");
 }
 
-export async function setUserReadOnlyAction(formData: FormData) {
+async function setUserReadOnlyActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const userId = String(formData.get("userId") ?? "");
   const readOnly = formData.get("readOnly") === "true";
@@ -77,7 +75,7 @@ export async function setUserReadOnlyAction(formData: FormData) {
   revalidatePath("/settings/team");
 }
 
-export async function updateProfileAction(formData: FormData) {
+async function updateProfileActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   const firstName = String(formData.get("firstName") ?? "").trim();
   const lastName = String(formData.get("lastName") ?? "").trim();
@@ -92,7 +90,7 @@ export async function updateProfileAction(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
-export async function toggleExtraPermissionAction(formData: FormData) {
+async function toggleExtraPermissionActionImpl(formData: FormData) {
   const user = await requireSettingsAccess();
   const userId = String(formData.get("userId") ?? "");
   const permission = String(formData.get("permission") ?? "");
@@ -110,7 +108,7 @@ export async function toggleExtraPermissionAction(formData: FormData) {
 
 export type ChangePasswordState = { error?: string; ok?: boolean } | undefined;
 
-export async function changePasswordAction(_state: ChangePasswordState, formData: FormData): Promise<ChangePasswordState> {
+async function changePasswordActionImpl(_state: ChangePasswordState, formData: FormData): Promise<ChangePasswordState> {
   const user = await getCurrentUser();
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("next") ?? "");
@@ -120,3 +118,11 @@ export async function changePasswordAction(_state: ChangePasswordState, formData
   setPassword(user.id, next);
   return { ok: true };
 }
+
+export const inviteUserAction = clientAction(inviteUserActionImpl);
+export const updateUserRoleAction = clientAction(updateUserRoleActionImpl);
+export const setUserActiveAction = clientAction(setUserActiveActionImpl);
+export const setUserReadOnlyAction = clientAction(setUserReadOnlyActionImpl);
+export const updateProfileAction = clientAction(updateProfileActionImpl);
+export const toggleExtraPermissionAction = clientAction(toggleExtraPermissionActionImpl);
+export const changePasswordAction = clientAction(changePasswordActionImpl);

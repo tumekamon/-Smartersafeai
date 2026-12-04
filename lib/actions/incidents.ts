@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { addIncidentField, createIncident, getCompany, getIncident, getProject, getUser, moveIncidentField, removeIncidentField, updateIncidentStatus } from "@/lib/db";
@@ -10,7 +7,7 @@ import type { IncidentStatus, IncidentType } from "@/lib/types";
 
 const TYPES: IncidentType[] = ["near_miss", "first_aid", "recordable", "property_damage", "illness"];
 
-export async function reportIncidentAction(formData: FormData) {
+async function reportIncidentActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (getCapabilities(user).isReadOnly) {
     throw new Error("Your role cannot report incidents.");
@@ -67,7 +64,7 @@ export async function reportIncidentAction(formData: FormData) {
   redirect("/incidents");
 }
 
-export async function updateIncidentStatusAction(formData: FormData) {
+async function updateIncidentStatusActionImpl(formData: FormData) {
   const user = await getCurrentUser();
   if (!getCapabilities(user).canReviewFindings) {
     throw new Error("Only a safety professional can change an incident's status.");
@@ -90,7 +87,7 @@ async function requireIncidentFormAccess() {
   return user;
 }
 
-export async function addIncidentFieldAction(formData: FormData) {
+async function addIncidentFieldActionImpl(formData: FormData) {
   const user = await requireIncidentFormAccess();
   const label = String(formData.get("label") ?? "").trim().slice(0, 120);
   const kind = String(formData.get("kind") ?? "");
@@ -107,14 +104,20 @@ export async function addIncidentFieldAction(formData: FormData) {
   revalidatePath("/settings/incident-form");
 }
 
-export async function removeIncidentFieldAction(formData: FormData) {
+async function removeIncidentFieldActionImpl(formData: FormData) {
   const user = await requireIncidentFormAccess();
   removeIncidentField(user.companyId, String(formData.get("fieldId") ?? ""));
   revalidatePath("/settings/incident-form");
 }
 
-export async function moveIncidentFieldAction(formData: FormData) {
+async function moveIncidentFieldActionImpl(formData: FormData) {
   const user = await requireIncidentFormAccess();
   moveIncidentField(user.companyId, String(formData.get("fieldId") ?? ""), formData.get("dir") === "up" ? -1 : 1);
   revalidatePath("/settings/incident-form");
 }
+
+export const reportIncidentAction = clientAction(reportIncidentActionImpl);
+export const updateIncidentStatusAction = clientAction(updateIncidentStatusActionImpl);
+export const addIncidentFieldAction = clientAction(addIncidentFieldActionImpl);
+export const removeIncidentFieldAction = clientAction(removeIncidentFieldActionImpl);
+export const moveIncidentFieldAction = clientAction(moveIncidentFieldActionImpl);

@@ -1,7 +1,4 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { setAllowPersonalTiles, setRoleLayout } from "@/lib/db";
@@ -16,7 +13,7 @@ async function requireAdmin() {
   return user;
 }
 
-export async function saveRoleLayoutAction(formData: FormData) {
+async function saveRoleLayoutActionImpl(formData: FormData) {
   const user = await requireAdmin();
   const role = String(formData.get("role") ?? "") as UserRole;
   if (!ROLES.includes(role)) throw new Error("Not a valid role.");
@@ -37,7 +34,7 @@ export async function saveRoleLayoutAction(formData: FormData) {
   redirect(`${back}&saved=1`);
 }
 
-export async function resetRoleLayoutAction(formData: FormData) {
+async function resetRoleLayoutActionImpl(formData: FormData) {
   const user = await requireAdmin();
   const role = String(formData.get("role") ?? "") as UserRole;
   if (!ROLES.includes(role)) throw new Error("Not a valid role.");
@@ -46,9 +43,13 @@ export async function resetRoleLayoutAction(formData: FormData) {
   redirect(`/settings/home?role=${role}&saved=1`);
 }
 
-export async function setAllowPersonalTilesAction(formData: FormData) {
+async function setAllowPersonalTilesActionImpl(formData: FormData) {
   const user = await requireAdmin();
   setAllowPersonalTiles(user.companyId, formData.get("allow") === "true");
   revalidatePath("/", "layout");
   redirect(`/settings/home?role=${String(formData.get("role") ?? "ADMIN")}&saved=1`);
 }
+
+export const saveRoleLayoutAction = clientAction(saveRoleLayoutActionImpl);
+export const resetRoleLayoutAction = clientAction(resetRoleLayoutActionImpl);
+export const setAllowPersonalTilesAction = clientAction(setAllowPersonalTilesActionImpl);

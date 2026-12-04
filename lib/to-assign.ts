@@ -1,4 +1,3 @@
-import "server-only";
 import { listFindings } from "@/lib/db";
 import { siteIdsFor } from "@/lib/scope";
 import type { Finding, User } from "@/lib/types";
@@ -19,4 +18,13 @@ export function findingsToAssign(user: User): Finding[] {
         !f.correctiveActionId
     )
     .sort((a, b) => rank[a.riskLevel] - rank[b.riskLevel] || (a.reviewedAt ?? a.createdAt).localeCompare(b.reviewedAt ?? b.createdAt));
+}
+
+/**
+ * Findings waiting for a reviewer, on this person's sites (everyone's sites for L1/L2).
+ * The one list behind the Review queue, the Work tab count and the nav badge.
+ */
+export function findingsToReview(user: User): Finding[] {
+  const sites = siteIdsFor(user);
+  return listFindings(user.companyId).filter((f) => sites.has(f.projectId) && f.reviewerDecision === "pending");
 }

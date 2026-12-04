@@ -1,4 +1,4 @@
-import "server-only";
+import { Bytes as Buffer } from "@/lib/bytes";
 import { getCapabilities } from "@/lib/authz";
 import { completeCorrectiveAction } from "@/lib/db";
 import { stripJpegMetadata } from "@/lib/evidence";
@@ -12,7 +12,7 @@ const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
  * "It's fixed". Physical fixes need a photo of the fixed spot (the checker compares it
  * with the hazard); jobs without one need a note saying what was done. The assignee
  * does this; a supervisor may on their behalf. Shared by the form's server action and
- * the phone's offline outbox (app/api/outbox/task).
+ * the phone's offline outbox (lib/outbox-file.ts).
  */
 export async function completeTask(user: User, formData: FormData): Promise<{ error: string } | { task: CorrectiveAction }> {
   const caps = getCapabilities(user);

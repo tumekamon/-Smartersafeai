@@ -1,4 +1,3 @@
-import "server-only";
 import { outOfService } from "@/lib/equipment-status";
 import {
   getProject,
@@ -39,6 +38,21 @@ function inScope<T extends { projectId: string }>(items: T[], projectId?: string
   return projectId ? items.filter((i) => i.projectId === projectId) : items;
 }
 
+/** Start of this calendar week (Monday 00:00). Every "this week" number counts from here. */
+export function weekStart(now = Date.now()) {
+  return mondayOf(now);
+}
+
+/**
+ * An inspection is a checklist someone ran. A quick hazard report is stored the same way
+ * (on the built-in "Hazard report" template) but is a report, not an inspection: it never
+ * counts toward inspection numbers or pass rates (it's counted with findings instead).
+ */
+export const isChecklist = (i: { templateId: string }) => !getTemplate(i.templateId)?.system;
+
+/** A rejected finding was a false alarm: no count, chart or report includes it. */
+export const isRealFinding = (f: { reviewerDecision: string }) => f.reviewerDecision !== "rejected";
+
 function mondayOf(ms: number) {
   const d = new Date(ms);
   d.setHours(0, 0, 0, 0);
@@ -70,7 +84,7 @@ export function weeklySeries(companyId: string, projectId?: string, weeks = 12):
     });
   }
   const bucket = (ms: number) => points.find((p) => ms >= p.weekStart && ms < p.weekStart + 7 * DAY);
-  for (const f of inScope(listFindings(companyId), projectId)) {
+  for (const f of inScope(listFindings(companyId), projectId).filter(isRealFinding)) {
     const b = bucket(t(f.createdAt));
     if (b) b.raised += 1;
   }
@@ -83,7 +97,7 @@ export function weeklySeries(companyId: string, projectId?: string, weeks = 12):
       if (b) b.closed += 1;
     }
   }
-  for (const i of inScope(listInspections(companyId), projectId)) {
+  for (const i of inScope(listInspections(companyId), projectId).filter(isChecklist)) {
     const b = bucket(t(i.submittedAt));
     if (b) b.inspections += 1;
   }
@@ -103,7 +117,7 @@ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 export function safetyScore(companyId: string, projectId?: string): ScoreBreakdown {
   const now = Date.now();
   const cutoff = now - 30 * DAY;
-  const recentInspections = inScope(listInspections(companyId), projectId).filter((i) => t(i.submittedAt) >= cutoff);
+  const recentInspections = inScope(listInspections(companyId), projectId).filter((i) => isChecklist(i) && t(i.submittedAt) >= cutoff);
   let items = 0;
   let passed = 0;
   for (const i of recentInspections) {
@@ -567,7 +581,7 @@ export function insights(companyId: string, projectId?: string): Insight[] {
 export function projectHealth(project: Project) {
   const breakdown = safetyScore(project.companyId, project.id);
   const actions = listCorrectiveActions(project.companyId).filter((a) => a.projectId === project.id);
-  const inspections = listInspections(project.companyId).filter((i) => i.projectId === project.id);
+  const inspections = listInspections(project.companyId).filter((i) => i.projectId === project.id && isChecklist(i));
   const lastInspection = inspections[0] as Inspection | undefined;
   return {
     ...breakdown,
