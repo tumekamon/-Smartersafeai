@@ -73,3 +73,4 @@ checks on hazard reports are labelled "simulated" until a real vision model is c
 - Deactivated accounts lose access immediately.
 - Location and device data (EXIF) are removed from uploaded JPEG photos.
 - Standard security headers are sent on every page (no framing, no MIME sniffing, HSTS).
+- The code is.
