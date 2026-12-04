@@ -55,7 +55,8 @@ export function WorkTabs({ user, caps, active }: { user: User; caps: Capabilitie
   if (tabs.length < 2) return null;
 
   return (
-    <nav aria-label="Work" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    // Phones and tablets only: on large screens the sidebar has the same items and counts.
+    <nav aria-label="Work" className="grid gap-2 lg:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
       {tabs.map(({ id, href, label, count, Icon }) => {
         const on = id === active;
         return (

@@ -27,7 +27,7 @@ export function InviteUserForm({ sites, defaultSite }: { sites: { id: string; na
     setError(null);
     setSent(null);
     try {
-      await inviteUserAction(formData);
+      await inviteUserAction.orThrow(formData);
       setSent(String(formData.get("name") ?? ""));
       // React resets the form after the action; remount it so the picked level and site show again.
       setRound((r) => r + 1);

@@ -144,9 +144,11 @@ export default function CorrectiveActionsPage({
                 <Pill key={p.id} href={q({ project: p.id })} active={sp.project === p.id}>{p.shortName}</Pill>
               ))}
             </div>
-            <Link href="/corrective-actions/new" className="flex min-h-11 items-center rounded-xl bg-sidebar-accent px-5 text-[15px] font-bold text-white">
-              + Assign a fix
-            </Link>
+            {caps.canCreateCorrectiveActions && !caps.isReadOnly && (
+              <Link href="/corrective-actions/new" className="flex min-h-11 items-center rounded-xl bg-sidebar-accent px-5 text-[15px] font-bold text-white">
+                + Assign a fix
+              </Link>
+            )}
           </div>
         )}
       </div>

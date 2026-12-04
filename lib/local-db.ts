@@ -121,7 +121,9 @@ export async function loadDb(): Promise<void> {
     return;
   }
   try {
-    const files = raw.includes(REF) ? await readAllFiles() : new Map<string, string>();
+    // JSON writes the marker's control character as the text "\u0000", so look for the
+    // marker's readable part; reading the files costs little either way.
+    const files = raw.includes("att:") ? await readAllFiles() : new Map<string, string>();
     const parsed = JSON.parse(raw, (_k, v) => {
       if (typeof v === "string" && v.startsWith(REF)) {
         const key = v.slice(REF.length);
@@ -133,8 +135,12 @@ export async function loadDb(): Promise<void> {
     }) as Store;
     installStore({ ...emptyStore(), ...parsed });
   } catch {
-    // Unreadable (an older or damaged copy): start again from the demo data.
+    // Unreadable (an older or damaged copy): start again from the demo data, and save it
+    // at once so the damaged copy is gone and every reload sees the same data.
     installStore(seedStore());
+    loaded = true;
+    await saveDb();
+    return;
   }
   loaded = true;
   notify();
@@ -189,6 +195,9 @@ export const isStorageFull = () => storageFull;
 
 /** Throws away everything on this device and starts again from the demo data. */
 export async function resetDb(): Promise<void> {
+  try {
+    localStorage.removeItem("smartsafe.login-failures");
+  } catch {}
   installStore(seedStore());
   await saveDb();
 }

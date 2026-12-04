@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 import { logout } from "@/lib/actions/auth";
 import { BrandLockup } from "@/components/ui/brand-mark";
@@ -26,9 +26,15 @@ export type SideGroup = { title: string; items: SideItem[] };
  */
 export function SideNav({ groups, person }: { groups: SideGroup[]; person: { name: string; initials: string; role: string } }) {
   const pathname = usePathname();
-// The most specific match wins, so "Checklists" doesn't also light "Site details".
+  const search = useSearchParams();
+  // The most specific match wins, so "Checklists" doesn't also light "Site details".
+  // A match with a query ("/dashboard?view=safety") needs those params too, and beats the bare path.
   const all = groups.flatMap((g) => g.items);
-  const hit = (m: string) => pathname === m || pathname.startsWith(`${m}/`);
+  const hit = (m: string) => {
+    const [path, query] = m.split("?");
+    if (query && [...new URLSearchParams(query)].some(([k, v]) => search.get(k) !== v)) return false;
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
   const best = all
     .flatMap((i) => i.match.filter(hit).map((m) => ({ i, len: m.length })))
     .sort((a, b) => b.len - a.len)[0]?.i;

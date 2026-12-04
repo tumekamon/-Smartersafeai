@@ -74,7 +74,7 @@ export function ManagerSidebar({
           ],
         },
         // The owner's safety picture is one tap away from Setup (design AP1).
-        { title: "Safety", items: [{ href: "/dashboard?view=safety", label: "Safety overview", Icon: IconGauge, match: [] }, ...work] },
+        { title: "Safety", items: [{ href: "/dashboard?view=safety", label: "Safety overview", Icon: IconGauge, match: ["/dashboard?view=safety"] }, ...work] },
         { title: "Sites", items: sites },
         youGroup(["/more"]),
       ]

@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { flushOutbox, listOutbox, OUTBOX_EVENT, removeFromOutbox, type OutboxItem } from "@/lib/outbox";
 import { IconUpload, IconWifiOff, IconX } from "@/components/ui/icons";
 
-/** Pages a worker may need with no signal; kept on the phone after the first visit. */
-const WARM = ["/emergency", "/hazards/new", "/dashboard", "/corrective-actions"];
-const PAGES_CACHE = "smartsafe-pages-v1";
+/** Pages anyone may need with no signal, on top of everything in their menu. */
+const WARM = ["/emergency", "/hazards/new", "/dashboard", "/corrective-actions", "/more", "/settings/profile"];
+const PAGES_CACHE = "smartsafe-pages-v2";
 const STATIC_CACHE = "smartsafe-static-v1";
 
 const subscribeOnline = (cb: () => void) => {
@@ -70,7 +70,7 @@ export function OutboxSync({ userId }: { userId: string }) {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
-    const warm = setTimeout(() => warmPages(userId).catch(() => {}), 4000);
+    const warm = setTimeout(() => warmPages().catch(() => {}), 4000);
     return () => clearTimeout(warm);
   }, [userId]);
 
@@ -128,37 +128,25 @@ export function OutboxSync({ userId }: { userId: string }) {
 }
 
 /**
- * Keeps the pages a worker may need without signal on the phone, along with the
- * scripts and styles they load, so they open (and the forms work) offline.
+ * Saves every page in the person's menu (sidebar, tab bar, links on screen) on the phone,
+ * along with the scripts and styles they load, so each screen opens with no signal. The
+ * pages are only loading frames (the data is drawn from this phone's own database), so
+ * nothing personal is saved here.
  */
-async function warmPages(userId: string) {
+async function warmPages() {
   if (!("caches" in window) || !navigator.onLine) return;
-  // Saved pages are one person's: start afresh if someone else used this phone last.
-  try {
-    if (localStorage.getItem("smartsafe-offline-user") !== userId) {
-      await caches.delete(PAGES_CACHE);
-      localStorage.setItem("smartsafe-offline-user", userId);
-    }
-  } catch {}
   const pages = await caches.open(PAGES_CACHE);
   const statics = await caches.open(STATIC_CACHE);
-  const queue = [...WARM];
-  const seen = new Set(queue);
-  for (let i = 0; i < queue.length; i++) {
-    const path = queue[i];
-    const res = await fetch(path, { credentials: "same-origin" });
-    if (!res.ok || res.redirected || !(res.headers.get("content-type") ?? "").includes("text/html")) continue;
+  const onScreen = [...document.querySelectorAll<HTMLAnchorElement>("a[href^='/']")]
+    .map((a) => a.getAttribute("href")!.split("#")[0])
+    .filter((h) => !h.startsWith("//") && !h.includes("."));
+  const queue = [...new Set([...WARM, ...onScreen])].slice(0, 60);
+  for (const path of queue) {
+    if (await pages.match(path)) continue;
+    const res = await fetch(path, { credentials: "same-origin" }).catch(() => undefined);
+    if (!res || !res.ok || res.redirected || !(res.headers.get("content-type") ?? "").includes("text/html")) continue;
     const html = await res.clone().text();
     await pages.put(path, res);
-    // The worker's own task pages, so a task can be marked fixed with no signal.
-    if (path === "/corrective-actions") {
-      for (const link of new Set(html.match(/\/corrective-actions\/ca_[\w-]+/g) ?? [])) {
-        if (!seen.has(link) && seen.size < WARM.length + 12) {
-          seen.add(link);
-          queue.push(link);
-        }
-      }
-    }
     const assets = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) ?? [])];
     await Promise.all(
       assets.map(async (a) => {

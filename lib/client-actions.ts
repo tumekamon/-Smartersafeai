@@ -29,9 +29,16 @@ export function redirect(to: string): never {
 /** Kept so the actions read as before: saving the database already refreshes every page. */
 export function revalidatePath(_path: string, _type?: "layout" | "page") {}
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function clientAction<A extends any[], R>(fn: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
-  return async (...args: A) => {
+/** Fired when an action refuses (e.g. "This category is used by a checklist item"). */
+export const ACTION_ERROR_EVENT = "smartsafe:action-error";
+
+type Action<A extends unknown[], R> = ((...args: A) => Promise<R>) & {
+  /** The same action, but a refusal is thrown to the caller (for forms that show it inline). */
+  orThrow: (...args: A) => Promise<R>;
+};
+
+export function clientAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>): Action<A, R> {
+  const run = async (args: A, rethrow: boolean): Promise<R> => {
     try {
       const result = await fn(...args);
       await saveDb();
@@ -42,7 +49,14 @@ export function clientAction<A extends any[], R>(fn: (...args: A) => Promise<R>)
         navigate(e.to);
         return undefined as R;
       }
-      throw e;
+      if (rethrow) throw e;
+      // A refusal is a message for the person, not a crash: show it and keep the page.
+      const message = e instanceof Error && e.message ? e.message : "That didn't work. Try again.";
+      window.dispatchEvent(new CustomEvent(ACTION_ERROR_EVENT, { detail: message }));
+      return undefined as R;
     }
   };
+  const action = ((...args: A) => run(args, false)) as Action<A, R>;
+  action.orThrow = (...args: A) => run(args, true);
+  return action;
 }
