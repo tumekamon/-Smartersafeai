@@ -12,7 +12,9 @@
 import { emptyStore, installStore, seedStore, store } from "@/lib/db";
 import type { Store } from "@/lib/seed";
 
-const DB_KEY = "smartsafe.db.v1";
+// Bumped when the demo data changes shape or size: every device then starts afresh.
+const DB_KEY = "smartsafe.db.v2";
+const OLD_KEYS = ["smartsafe.db.v1"];
 /** Marks a value moved to IndexedDB. A control character, so no typed text can clash. */
 const REF = "\u0000att:";
 const INLINE_MAX = 2048;
@@ -113,6 +115,11 @@ let loaded = false;
 /** Loads the database from this device, or seeds the demo data the first time. */
 export async function loadDb(): Promise<void> {
   if (loaded) return;
+  for (const k of OLD_KEYS) {
+    try {
+      localStorage.removeItem(k);
+    } catch {}
+  }
   const raw = safeGet(DB_KEY);
   if (!raw) {
     installStore(seedStore());

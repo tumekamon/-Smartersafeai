@@ -57,6 +57,13 @@ export type Store = {
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
+/**
+ * How busy the demo company is. 1 was a large contractor (≈440 inspections and ≈190 fixes
+ * over 12 weeks), which buried every queue; this keeps 12 weeks of history for the charts
+ * but at a demo size: a handful to review and assign, a few open fixes per site.
+ */
+const DEMO_SCALE = 0.5;
+
 function makeRng(seed: number) {
   let a = seed;
   return () => {
@@ -655,7 +662,7 @@ export function buildSeed(now: Date): Store {
     return TEMPLATES[0];
   };
 
-  const perDay: Record<string, number> = { p_markey: 1.7, p_lex_medical: 1.0, p_louisville: 0.75 };
+  const perDay: Record<string, number> = { p_markey: 1.7 * DEMO_SCALE, p_lex_medical: 1.0 * DEMO_SCALE, p_louisville: 0.75 * DEMO_SCALE };
 
   for (let d = 83; d >= 0; d--) {
     const day = at(d, 12);
@@ -666,7 +673,7 @@ export function buildSeed(now: Date): Store {
     for (const project of projects) {
       const target = perDay[project.id];
       let count = Math.floor(target) + (rand() < target - Math.floor(target) ? 1 : 0);
-      if (project.id === "p_markey" && rand() < 0.25) count += 1;
+      if (project.id === "p_markey" && rand() < 0.25 * DEMO_SCALE) count += 1;
 
       for (let n = 0; n < count; n++) {
         const location = pickLocation(project);
@@ -820,7 +827,7 @@ export function buildSeed(now: Date): Store {
     if (day.getDay() === 0 || day.getDay() === 6) continue;
     const week = 11 - Math.floor(d / 7);
     for (const asset of assets) {
-      if (!chance(0.72)) continue;
+      if (!chance(0.72 * DEMO_SCALE)) continue;
       const project = projects.find((pr) => pr.id === asset.projectId)!;
       const submitted = clampNow(at(d, 6, Math.floor(rand() * 40)));
       const responses: ChecklistResponse[] = [];
@@ -947,18 +954,14 @@ export function buildSeed(now: Date): Store {
     inspections.push(inspection);
   };
 
+  // Today's demo stories: three checklists with failures, one per kind of hazard, so the
+  // To assign queue opens with something real but small.
   curated({ projectId: "p_markey", templateId: "t_electrical", inspectorId: "u_marcus", location: { level: "L3", zone: "East" }, minutesAgo: 38,
     fails: [{ itemId: "c1", note: "Temporary power at the east riser, standing water nearby", conf: 0.91 }, { itemId: "c2", note: "Cord run across the corridor with tape repair", conf: 0.84 }] });
   curated({ projectId: "p_markey", templateId: "t_ppe", inspectorId: "u_justus", location: { level: "L5", zone: "West" }, minutesAgo: 95,
     fails: [{ itemId: "c4", note: "Two crew members working at the slab edge without tie-off", conf: 0.89 }, { itemId: "c2", note: "No vest on the hoist landing", conf: 0.77 }] });
-  curated({ projectId: "p_markey", templateId: "t_electrical", inspectorId: "u_marcus", location: { level: "B1", zone: "South" }, minutesAgo: 150,
-    fails: [{ itemId: "c4", note: "Panel B1-3 opened with no lock on the disconnect", conf: 0.93 }] });
-  curated({ projectId: "p_lex_medical", templateId: "t_daily", inspectorId: "u_luis", location: { level: "L2", zone: "West" }, minutesAgo: 210,
-    fails: [{ itemId: "c2", note: "Drywall pallets stacked in the corridor exit route", conf: 0.82 }, { itemId: "c5", note: "Extinguisher partially hidden behind stock", conf: 0.68 }] });
   curated({ projectId: "p_louisville", templateId: "t_electrical", inspectorId: "u_tanya", location: { level: "L1", zone: "South" }, minutesAgo: 55,
     fails: [{ itemId: "c3", note: "Distribution panel energized with no label", conf: 0.86 }] });
-  curated({ projectId: "p_markey", templateId: "t_daily", inspectorId: "u_marcus", location: { level: "L2", zone: "North" }, minutesAgo: 300,
-    fails: [{ itemId: "c1", note: "Conduit offcuts and packaging left in the walkway", conf: 0.72, decision: "approved" }] });
 
   const manualActions: { projectId: string; category: CorrectiveAction["category"]; priority: RiskLevel; description: string; daysAgo: number }[] = [
     { projectId: "p_markey", category: "Electrical", priority: "high", description: "Schedule LOTO refresher for the L3 East crew", daysAgo: 6 },
@@ -1160,7 +1163,7 @@ export function buildSeed(now: Date): Store {
     }
     return "Hot Work";
   };
-  const permitRate: Record<string, number> = { p_markey: 0.55, p_lex_medical: 0.28, p_louisville: 0.2 };
+  const permitRate: Record<string, number> = { p_markey: 0.55 * DEMO_SCALE, p_lex_medical: 0.28 * DEMO_SCALE, p_louisville: 0.2 * DEMO_SCALE };
 
   const addPermit = (project: Project, daysAgo: number, forceOpenToday = false) => {
     const type = pickPermitType();

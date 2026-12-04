@@ -31,7 +31,7 @@ The sign-in page has one-tap buttons for each:
 There is no database server. The whole database lives **in the browser, on the device**:
 
 - The first visit fills it with realistic demo data from `lib/seed.ts`.
-- After every change it is saved to localStorage, under the key `smartsafe.db.v1`. Photos and
+- After every change it is saved to localStorage, under the key `smartsafe.db.v2`. Photos and
   certificate files are too big for localStorage, so they go to IndexedDB and the saved JSON
   keeps a reference (`lib/local-db.ts`).
 - Data survives reloads, browser restarts, server restarts and redeploys. Every account signed in

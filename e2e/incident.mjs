@@ -11,7 +11,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]));
 const settle = async () => { await page.waitForLoadState("load"); await page.waitForTimeout(900); };
 const text = () => page.evaluate(() => document.body.innerText);
-const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v1")));
+const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v2")));
 let failed = 0;
 const ok = (name, pass, detail = "") => { if (!pass) failed++; console.log(`${pass ? "ok  " : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`); };
 async function login(email) {
