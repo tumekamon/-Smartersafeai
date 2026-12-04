@@ -26,6 +26,20 @@ for (const [role, email] of Object.entries(ROLES)) {
   const dupes = more.map((m) => m.href).filter((h, i, a) => a.indexOf(h) !== i && h !== "/settings/profile");
   ok("no two menu entries open the same page", dupes.length === 0, dupes.join(", "));
   ok("no menu entry is called Projects", !more.some((m) => /^Projects\b/.test(m.label)));
+  if (role === "admin") {
+    // Site pills on the Safety overview must keep the admin on the Safety overview.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${BASE}/dashboard?view=safety`); await s();
+    const pill = page.locator('main a[href*="project="]').first();
+    const name = (await pill.innerText()).trim();
+    await pill.click(); await s();
+    const u = new URL(page.url());
+    const shown = await page.evaluate(() => document.body.innerText);
+    ok("site pill on Safety overview opens that site's safety picture", u.searchParams.get("view") === "safety" && !!u.searchParams.get("project") && shown.includes("SAFETY SCORE") && shown.toUpperCase().includes(name.toUpperCase()), `${u.pathname}${u.search} (${name})`);
+    await page.click('main a:has-text("All sites")'); await s();
+    ok("All sites pill also stays on the Safety overview", new URL(page.url()).search === "?view=safety", new URL(page.url()).search);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   if (role === "supervisor") ok("supervisor's phone tabs include Check-ins, not Compliance", tabs.some((t) => t.href === "/check-ins") && !tabs.some((t) => t.href === "/compliance"));
   if (role === "readonly") ok("read-only phone tabs offer Reports, not Work", tabs.some((t) => t.href === "/reports") && !tabs.some((t) => t.href === "/work"));
   if (role === "manager") {

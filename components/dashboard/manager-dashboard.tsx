@@ -126,7 +126,7 @@ export function ManagerDashboard({
             )}
           </div>
         </div>
-        <ProjectSwitcher projects={projects} selectedId={projectId} showAll={showAllSites} />
+        <ProjectSwitcher projects={projects} selectedId={projectId} showAll={showAllSites} keep={user.role === "ADMIN" ? { view: "safety" } : {}} />
       </div>
 
       {show.has("score") && (
