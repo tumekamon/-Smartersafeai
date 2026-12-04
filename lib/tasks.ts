@@ -48,6 +48,9 @@ export function dueLabel(a: CorrectiveAction, now: number): { text: string; tone
 export const tasksOnly = (user: User, caps: Capabilities) =>
   user.role === "WORKER" && !caps.canVerifyActions && !caps.canReviewFindings;
 
+/** Did this person do the fix (theirs, or marked done for someone)? Then someone else signs it off. */
+export const isOwnFix = (a: CorrectiveAction, userId: string) => a.assignedToId === userId || a.completedById === userId;
+
 /**
  * Does marking this task fixed need a photo? A supervisor can set it per task; otherwise
  * physical fixes (hazards, failed equipment) need one and assigned jobs (briefings,

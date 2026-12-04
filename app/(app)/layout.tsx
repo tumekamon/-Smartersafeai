@@ -87,6 +87,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           navUser={navUser}
           hidden={hidden}
           workBadge={today.toApprove.length + today.toAssign.length}
+          unread={unreadCount(user)}
           badges={{ checkIns: today.waiting.length, toApprove: today.toApprove.length, toAssign: today.toAssign.length }}
           extras={<OutboxSync userId={user.id} />}
         >

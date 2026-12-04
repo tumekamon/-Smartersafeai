@@ -37,7 +37,7 @@ export function myReports(user: User): MyReport[] {
   const out: MyReport[] = [];
 
   for (const f of listFindings(user.companyId)) {
-    if (f.source !== "field") continue;
+    if (f.source !== "field" && f.source !== "checklist") continue;
     const inspection = getInspection(f.inspectionId);
     if (!inspection || inspection.inspectorId !== user.id) continue;
     const site = accessibleProject(user, f.projectId);
@@ -53,6 +53,8 @@ export function myReports(user: User): MyReport[] {
             : task.status === "verified" || task.status === "closed"
               ? "fixed"
               : "fixing";
+    // Finished checklist items drop off after 30 days so they don't bury the rest.
+    if (f.source === "checklist" && stage === "fixed" && Date.now() - Date.parse(f.createdAt) > 30 * 86_400_000) continue;
     out.push({
       kind: "hazard",
       id: f.id,

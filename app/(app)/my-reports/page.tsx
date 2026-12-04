@@ -37,7 +37,7 @@ const INCIDENT_TYPE: Record<string, string> = {
 
 const name = (p?: { firstName: string; lastName: string }) => (p ? `${p.firstName} ${p.lastName}` : undefined);
 const titleOf = (r: MyReport) => (r.kind === "hazard" ? r.finding.title : r.incident.description);
-const stageOf = (r: MyReport) => (r.kind === "hazard" ? STAGE[r.stage] : INCIDENT_STAGE[r.incident.status]);
+const stageOf = (r: MyReport) => (r.kind === "hazard" ? (r.finding.source === "checklist" && r.stage === "confirmed" ? { label: "With supervisor", tag: "ds-tag-info" } : STAGE[r.stage]) : INCIDENT_STAGE[r.incident.status]);
 const whereOf = (r: MyReport) => {
   const l = r.kind === "hazard" ? r.finding.location : r.incident.location;
   return `${l.level} · ${l.zone}`;
@@ -66,13 +66,14 @@ function stepsOf(r: MyReport): Step[] {
   }
   const f = r.finding;
   const task = r.fix?.task;
-  const sent = { done: true, title: "You reported it", text: shortDate(r.at) };
+  const checklist = f.source === "checklist";
+  const sent = { done: true, title: checklist ? "You failed it on a checklist" : "You reported it", text: shortDate(r.at) };
   if (r.stage === "not_taken") return [sent, { done: true, title: `Reviewed by ${name(r.reviewer) ?? "safety"}`, text: "No fix needed" }];
   return [
     sent,
     r.stage === "sent"
       ? { done: false, title: "Safety review", text: "Usually within a few hours" }
-      : { done: true, title: `Confirmed${r.reviewer ? ` by ${name(r.reviewer)}` : ""}`, text: `Severity ${PRIORITY[f.riskLevel].label}` },
+      : { done: true, title: checklist ? "Sent to the supervisor" : `Confirmed${r.reviewer ? ` by ${name(r.reviewer)}` : ""}`, text: `Severity ${PRIORITY[f.riskLevel].label}` },
     {
       done: !!task,
       title: task ? `Fix given to ${r.fix?.assignee?.firstName ?? "the crew"}` : "Fix assigned",

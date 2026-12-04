@@ -6,6 +6,7 @@ import { roleLabel } from "@/lib/roles";
 import { getTheme } from "@/lib/theme";
 import { SupervisorSidebar } from "@/components/supervisor/supervisor-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationBell } from "@/components/notifications/bell";
 import { MobileNav } from "@/components/mobile-nav";
 import { BrandLockup } from "@/components/ui/brand-mark";
 import { IconPlus } from "@/components/ui/icons";
@@ -22,6 +23,7 @@ export async function SupervisorShell({
   hidden,
   badges,
   workBadge,
+  unread,
   children,
   extras,
 }: {
@@ -30,6 +32,7 @@ export async function SupervisorShell({
   hidden: ModuleId[];
   badges: { checkIns: number; toApprove: number; toAssign: number };
   workBadge: number;
+  unread: number;
   children: ReactNode;
   extras?: ReactNode;
 }) {
@@ -54,6 +57,7 @@ export async function SupervisorShell({
           <span className="hidden sm:block">
             <ThemeToggle theme={theme} />
           </span>
+          <NotificationBell unread={unread} />
           <span className="hidden lg:block">
             <Link href="/hazards/new" className="report-pill">
               <IconPlus width={18} height={18} strokeWidth={2.4} />

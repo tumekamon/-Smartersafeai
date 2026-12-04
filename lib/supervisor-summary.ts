@@ -4,6 +4,7 @@ import { getUser, listCertificationRecords, listCheckIns, listCorrectiveActions,
 import { checkInDay } from "@/lib/check-in";
 import { isActionOverdue } from "@/lib/metrics";
 import { findingsToAssign } from "@/lib/to-assign";
+import { isOwnFix } from "@/lib/tasks";
 import { certReview } from "@/lib/certifications";
 
 /** One crew member's check-in state for today. */
@@ -36,7 +37,7 @@ export function supervisorToday(user: User, sites: Project[], now: number) {
   const approved = crew.filter((c) => c.checkIn?.status === "approved").sort(byName);
 
   const actions = listCorrectiveActions(user.companyId).filter((a) => ids.has(a.projectId));
-  const toApprove = actions.filter((a) => a.status === "completed").sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
+  const toApprove = actions.filter((a) => a.status === "completed" && !isOwnFix(a, user.id)).sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
   const overdue = actions.filter((a) => isActionOverdue(a, now)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const open = actions.filter((a) => a.status === "open");
 

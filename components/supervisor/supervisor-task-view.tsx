@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CorrectiveAction, Evidence, Finding, Project, User } from "@/lib/types";
 import { formatSpan, windowMs } from "@/lib/fix-window";
-import { PRIORITY, PRIORITY_DOT, TASK_SOURCE, countdown, photoProof, taskDetail, taskTitle } from "@/lib/tasks";
+import { PRIORITY, PRIORITY_DOT, TASK_SOURCE, countdown, isOwnFix, photoProof, taskDetail, taskTitle } from "@/lib/tasks";
 import { shortDate, shortDateTime, timeAgo } from "@/lib/format";
 import { updateCorrectiveActionStatusAction } from "@/lib/actions/corrective-actions";
 import { CompleteTaskForm } from "@/components/tasks/complete-task-form";
@@ -194,7 +194,7 @@ export function SupervisorTaskView({
         {/* Decision panel: on phones it comes right after the status, before the photos. */}
         <aside className="order-first flex flex-col gap-4 lg:sticky lg:top-24 lg:order-none">
           <section className="wk-card flex flex-col gap-4 p-4 sm:p-5">
-            {a.status === "completed" && canVerify && !mine ? (
+            {a.status === "completed" && canVerify && !isOwnFix(a, viewer.id) ? (
               <>
                 <div>
                   <h2 className="text-base font-semibold">Sign off this fix</h2>

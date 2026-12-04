@@ -71,13 +71,25 @@ export function SupervisorInspections({
 
   // Today's checklists: every (site, checklist) pair, done or not.
   const today = checkInDay(now);
-  const templates = listTemplates(user.companyId);
+  // Daily ones are owed every day and weekly ones once since Monday; the rest show once run today.
+  const allTemplates = listTemplates(user.companyId);
+  const templates = allTemplates.filter((t) => (t.cadence ?? "daily") === "daily");
+  const weekly = allTemplates.filter((t) => t.cadence === "weekly");
+  const onDemand = allTemplates.filter((t) => t.cadence === "before_use" || t.cadence === "as_needed");
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const weekDone = all.filter((i) => Date.parse(i.submittedAt) >= monday.getTime());
   const todayDone = all.filter((i) => checkInDay(Date.parse(i.submittedAt)) === today);
   const perSite = scope.map((s) => ({
     site: s,
-    items: templates.map((t) => ({ template: t, done: todayDone.find((i) => i.projectId === s.id && i.templateId === t.id) })),
+    items: [
+      ...templates.map((t) => ({ template: t, done: todayDone.find((i) => i.projectId === s.id && i.templateId === t.id) })),
+      ...weekly.map((t) => ({ template: t, done: weekDone.find((i) => i.projectId === s.id && i.templateId === t.id) })),
+      ...onDemand.flatMap((t) => todayDone.filter((i) => i.projectId === s.id && i.templateId === t.id).map((done) => ({ template: t, done }))),
+    ],
   }));
-  const notDone = perSite.reduce((n, s) => n + s.items.filter((x) => !x.done).length, 0);
+  const notDone = perSite.reduce((n, s) => n + s.items.filter((x) => !x.done && x.template.cadence !== "weekly").length, 0);
 
   const q = (next: { site?: string | null; template?: string | null; result?: InspectionResult | null }) => {
     const p = new URLSearchParams();
@@ -239,7 +251,7 @@ export function SupervisorInspections({
                   {items.map(({ template: t, done }) => {
                     const by = done ? getUser(done.inspectorId) : undefined;
                     return (
-                      <li key={t.id} className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
+                      <li key={done?.id ?? t.id} className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
                         <span
                           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
                           style={
@@ -253,7 +265,7 @@ export function SupervisorInspections({
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-sm font-medium">{t.name}</span>
                           <span className="truncate text-[12px] text-body">
-                            {done ? `${by ? `${by.firstName} ${by.lastName.charAt(0)}.` : "Done"} · ${clock(done.submittedAt)}` : "Not done yet"}
+                            {done ? `${done.assetTag ? `${done.assetTag} · ` : ""}${by ? `${by.firstName} ${by.lastName.charAt(0)}.` : "Done"} · ${t.cadence === "weekly" ? dayGroup(done.submittedAt, now) : clock(done.submittedAt)}` : t.cadence === "weekly" ? "Not done this week" : "Not done yet"}
                           </span>
                         </span>
                         {done ? (

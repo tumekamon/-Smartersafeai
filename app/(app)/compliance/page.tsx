@@ -438,7 +438,7 @@ function Ppe({ companyId }: { companyId: string }) {
 function Equipment({ scope }: { scope: Scope }) {
   const { companyId, siteIds } = scope;
   const rows = equipmentSummary(companyId, siteIds);
-  const lifts = listInspections(companyId).filter((i) => i.templateId === "t_scissor_lift" && (!siteIds || siteIds.has(i.projectId)));
+  const lifts = listInspections(companyId).filter((i) => !!i.assetTag && (!siteIds || siteIds.has(i.projectId)));
   const days = Array.from({ length: 21 }, (_, n) => {
     const d = new Date(nowMs() - (20 - n) * DAY);
     return d.toISOString().slice(0, 10);
@@ -453,11 +453,11 @@ function Equipment({ scope }: { scope: Scope }) {
               <p className="text-lg font-semibold tracking-tight">{asset.tag}</p>
               <p className="text-xs text-foreground/50">{asset.name} · {getProject(asset.projectId)?.shortName}</p>
             </div>
-            <span className={`badge ${failed ? "badge-critical" : "badge-good"}`}>{failed ? "Tag out" : "Cleared"}</span>
+            <span className={`badge ${failed ? "badge-critical" : "badge-good"}`}>{failed ? "Do not use" : "Cleared"}</span>
           </div>
           <div className="mt-4 flex gap-1">
             {days.map((day) => {
-              const log = lifts.filter((l) => l.assetTag === asset.tag && l.date === day);
+              const log = lifts.filter((l) => l.assetTag === asset.tag && l.projectId === asset.projectId && l.date === day);
               const bad = log.some((l) => l.responses.some((r) => r.value === "fail"));
               const bg = log.length === 0 ? "var(--surface-muted)" : bad ? "var(--status-critical)" : "var(--status-good)";
               return <span key={day} title={`${shortDate(day)}: ${log.length === 0 ? "no check" : bad ? "failed" : "passed"}`} className="h-6 flex-1 rounded" style={{ background: bg, opacity: log.length === 0 ? 1 : 0.85 }} />;

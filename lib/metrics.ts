@@ -1,4 +1,5 @@
 import "server-only";
+import { outOfService } from "@/lib/equipment-status";
 import {
   getProject,
   getTemplate,
@@ -250,11 +251,14 @@ export function ppeSummary(companyId: string) {
 /** `siteIds` limits it to some sites; omit for the whole company. */
 export function equipmentSummary(companyId: string, siteIds?: Set<string>) {
   const assets = listAssets(companyId).filter((a) => !siteIds || siteIds.has(a.projectId));
-  const lifts = listInspections(companyId).filter((i) => i.templateId === "t_scissor_lift");
+  const lifts = listInspections(companyId).filter((i) => i.assetTag);
   const rows = assets.map((a) => {
-    const logs = lifts.filter((i) => i.assetTag === a.tag);
+    const logs = lifts.filter((i) => i.assetTag === a.tag && i.projectId === a.projectId);
     const last = logs[0];
-    const failed = last ? last.responses.some((r) => r.value === "fail") : false;
+    // Older checks raised fixes directly, with no findings: for those the last check decides.
+    const failed =
+      outOfService(companyId, a.projectId).has(a.tag) ||
+      (!!last && last.findingIds.length === 0 && last.responses.some((r) => r.value === "fail"));
     const recent = logs.filter((l) => t(l.submittedAt) >= Date.now() - 30 * DAY);
     const passRate = recent.length ? Math.round((recent.filter((l) => !l.responses.some((r) => r.value === "fail")).length / recent.length) * 100) : 100;
     return { asset: a, last, failed, passRate, checks: recent.length };

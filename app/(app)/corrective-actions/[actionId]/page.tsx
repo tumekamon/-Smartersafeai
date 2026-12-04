@@ -5,7 +5,7 @@ import { getCapabilities } from "@/lib/authz";
 import { getFinding, getInspection, getProject, getUser } from "@/lib/db";
 import { visibleTask } from "@/lib/task-access";
 import { formatSpan, windowMs } from "@/lib/fix-window";
-import { PRIORITY, TASK_SOURCE, dueLabel, photoProof, taskDetail, taskTitle, tasksOnly } from "@/lib/tasks";
+import { PRIORITY, TASK_SOURCE, dueLabel, isOwnFix, photoProof, taskDetail, taskTitle, tasksOnly } from "@/lib/tasks";
 import { siteContacts } from "@/lib/site";
 import { shortDate, shortDateTime } from "@/lib/format";
 import { nowMs } from "@/lib/time";
@@ -246,8 +246,8 @@ export default async function TaskPage({
               <StatusNote Icon={IconClock} title={`Waiting for ${assignee?.firstName ?? "the assignee"}`} text={`Due ${shortDate(`${a.dueDate}T12:00:00`)}.`} />
             ) : a.status === "completed" ? (
               <>
-                <StatusNote Icon={IconClock} title="Being checked" text={mine ? "Your supervisor will look at what you sent and approve it or send it back." : "Check the photo or note, then approve or send back."} tone="info" />
-                {caps.canVerifyActions && !caps.isReadOnly && !mine && (
+                <StatusNote Icon={IconClock} title="Being checked" text={isOwnFix(a, user.id) ? "Someone else signs off a fix you did: your supervisor will look at what you sent and approve it or send it back." : "Check the photo or note, then approve or send back."} tone="info" />
+                {caps.canVerifyActions && !caps.isReadOnly && !isOwnFix(a, user.id) && (
                   <div className="mt-4 space-y-2">
                     <form action={updateCorrectiveActionStatusAction}>
                       <input type="hidden" name="correctiveActionId" value={a.id} />

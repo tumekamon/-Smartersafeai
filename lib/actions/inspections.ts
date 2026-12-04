@@ -1,9 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import {
+  acknowledgeInspection,
   addFindingToInspection,
   createInspection as dbCreateInspection,
   getInspection,
@@ -12,7 +14,8 @@ import {
 import { accessibleProject } from "@/lib/scope";
 import { analyzeInspection } from "@/lib/mock-ai";
 import { readEvidence } from "@/lib/evidence";
-import type { ChecklistResponse, ChecklistResponseValue } from "@/lib/types";
+import { answerOption } from "@/lib/checklist-answers";
+import type { ChecklistResponse } from "@/lib/types";
 
 export type SubmitInspectionState = { error?: string } | undefined;
 
@@ -39,18 +42,41 @@ export async function submitInspection(
   if (template.companyId !== user.companyId) {
     return { error: "Missing project or inspection template." };
   }
+  if (template.system) return { error: "Missing project or inspection template." };
+  if (template.leadOnly && !getCapabilities(user).canVerifyActions) {
+    return { error: "This checklist is for supervisors and safety managers." };
+  }
   if (!project.levels.includes(level) || !project.zones.includes(zone)) {
     return { error: "Choose the level and zone that was inspected." };
   }
 
-  const responses: ChecklistResponse[] = template.checklist.map((item) => {
-    const value = String(formData.get(`response_${item.id}`) ?? "na") as ChecklistResponseValue;
+  // Every item needs a real answer: a missing one is never taken as a pass or N/A.
+  const responses: ChecklistResponse[] = [];
+  for (const item of template.checklist) {
+    const option = answerOption(template.answerScale, String(formData.get(`response_${item.id}`) ?? ""));
+    if (!option) return { error: `Answer "${item.label}" before finishing.` };
     const note = String(formData.get(`note_${item.id}`) ?? "").trim();
-    return { itemId: item.id, value, note: note || undefined };
-  });
+    if (option.value === "fail" && !note) return { error: `Say what is wrong with "${item.label}".` };
+    responses.push({ itemId: item.id, value: option.value, grade: option.grade, note: note || undefined });
+  }
+
+  const details: Record<string, string> = {};
+  for (const field of template.fields ?? []) {
+    const value = String(formData.get(`field_${field.id}`) ?? "").trim().slice(0, 300);
+    if (field.required && !value) return { error: `Fill in "${field.label}".` };
+    if (value && field.kind === "choice" && !field.options?.includes(value)) return { error: `Choose an option for "${field.label}".` };
+    if (value) details[field.id] = value;
+  }
+
+  let assetTag: string | undefined;
+  if (template.equipment) {
+    assetTag = String(formData.get("assetTag") ?? "").trim().replace(/\s+/g, " ").toUpperCase().slice(0, 40);
+    if (!assetTag) return { error: "Choose the machine you are checking." };
+  }
 
   const { evidence, error } = await readEvidence(formData);
   if (error) return { error };
+  if (template.evidenceRequirement === "required" && evidence.length === 0) return { error: "Add at least one photo." };
 
   const inspection = dbCreateInspection({
     projectId,
@@ -59,6 +85,8 @@ export async function submitInspection(
     location: { level, zone },
     responses,
     evidence,
+    details,
+    assetTag,
   });
 
   const created = getInspection(inspection.id);
@@ -72,4 +100,17 @@ export async function submitInspection(
   }
 
   redirect(`/inspections/${inspection.id}?submitted=1`);
+}
+
+/** Supervisor or safety: "I have looked at this checklist's failures". Not for your own checklist. */
+export async function acknowledgeInspectionAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!getCapabilities(user).canVerifyActions) throw new Error("Your role cannot review checklists.");
+  const inspection = getInspection(String(formData.get("inspectionId") ?? ""));
+  if (!inspection || !accessibleProject(user, inspection.projectId)) throw new Error("Checklist not found.");
+  if (inspection.inspectorId === user.id) throw new Error("Someone else has to review your checklist.");
+  if (!inspection.responses.some((r) => r.value === "fail")) return;
+
+  acknowledgeInspection(inspection.id, user.id);
+  revalidatePath(`/inspections/${inspection.id}`);
 }

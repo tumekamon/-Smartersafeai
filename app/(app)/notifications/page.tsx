@@ -37,13 +37,13 @@ export default async function NotificationsPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-[22px]">
       <MarkSeen />
       <Link href="/dashboard" className="ds-back self-start">
-        <IconChevronLeft width={18} height={18} /> My Day
+        <IconChevronLeft width={18} height={18} /> {user.role === "WORKER" ? "My Day" : "Dashboard"}
       </Link>
       <h1 className="disp text-[40px] leading-none">Notifications</h1>
 
       {notices.length === 0 ? (
         <p className="border-t-2 border-brand py-5 text-[15px] leading-relaxed text-body">
-          You&apos;re all caught up. New tasks, reviews of your check-in and certificates, and updates on your reports show up here.
+          You&apos;re all caught up. {user.role === "SUPERVISOR" ? "Failed checks on your sites and new tasks show up here." : "New tasks, reviews of your check-in and certificates, and updates on your reports show up here."}
         </p>
       ) : (
         groups.map((g) => (

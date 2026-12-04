@@ -57,6 +57,14 @@ What is stored (types in `lib/types.ts`):
 The "AI" is also simulated (`lib/mock-ai.ts`): failed checklist items become findings, and photo
 checks on hazard reports are labelled "simulated" until a real vision model is connected.
 
+## How things work
+
+- [Checklists](docs/checklists.md): running one, failed checks, alerts, machines marked "Do not use"
+- [Tasks and fixes](docs/tasks.md)
+- [Daily check-in](docs/daily-check-in.md)
+- [Certifications](docs/certifications.md)
+- [Worker module](docs/worker-module.md)
+
 ## Security in this prototype
 
 - Passwords are stored only as salted scrypt hashes; sign-in errors never reveal whether an email exists.

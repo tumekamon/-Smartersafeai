@@ -1,4 +1,5 @@
 import "server-only";
+import { riskForGrade } from "@/lib/checklist-answers";
 import type { Finding, Inspection, InspectionTemplate } from "@/lib/types";
 
 /**
@@ -31,7 +32,7 @@ export function analyzeInspection(
         hazardCategory: hazard?.category ?? "Housekeeping",
         title: hazard?.title ?? item?.label ?? "Unspecified hazard",
         aiConfidence: Math.min(confidence, 0.97),
-        riskLevel: hazard?.risk ?? "medium",
+        riskLevel: riskForGrade(hazard?.risk ?? "medium", response.grade),
         aiExplanation: `${hazard?.narrative ?? "Failed checklist item flagged for review."}${
           response.note ? ` Inspector note: ${response.note}.` : ""
         }`,
