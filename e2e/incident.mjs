@@ -98,17 +98,32 @@ ok("close is held back until the investigation is saved", (await text()).include
 // 5. Record the investigation, then close.
 await page.fill('textarea[name="rootCause"]', "Laydown yard had no barrier between the forklift route and the panel.");
 await page.fill('textarea[name="preventiveActions"]', "Concrete barriers around temporary panels; forklift routes marked.");
+// 5b. Turn the prevention into a tracked fix for Kevin.
+const kevinId = (await db()).users.find((u) => u.email.startsWith("kevin")).id;
+await page.check('input[name="assignFix"]');
+await page.selectOption('select[name="fixAssigneeId"]', kevinId);
+await page.selectOption('select[name="fixWindow"]', "24h");
 await page.click('button:has-text("Save investigation")');
 await page.waitForTimeout(1200);
 d = await db();
 const inv = d.incidents.find((i) => i.id === inc.id)?.investigation;
 ok("investigation saved with date, time, investigator, cause, prevention", !!inv?.investigatedAt && !!inv.investigatorId && !!inv.rootCause && !!inv.preventiveActions);
+const fixTask = d.correctiveActions.find((a) => a.incidentId === inc.id);
+ok("prevention became a tracked fix, linked both ways", !!fixTask && d.incidents.find((i) => i.id === inc.id)?.correctiveActionId === fixTask.id && fixTask.assignedToId === kevinId && fixTask.status === "open", fixTask?.description?.slice(0, 60));
+ok("incident page shows the fix and its status", /Fix\s*Not done yet/.test(await text()));
 await page.click('button:has-text("Close out")');
 await page.waitForTimeout(1200);
 d = await db();
 ok("incident closes once investigated", d.incidents.find((i) => i.id === inc.id)?.status === "closed");
 c = await openCounts();
 ok("open counts still agree after closing", c.list === c.dash, `page ${c.list}, dashboard ${c.dash}`);
+
+// 5c. The fix is on Kevin's task list.
+await login("kevin@besco.example");
+await page.goto(`${BASE}/corrective-actions`); await settle();
+ok("the fix shows on the assignee's task list", (await text()).includes("Prevent a repeat of the property damage"));
+await login("patrick@besco.example");
+await page.goto(`${BASE}/dashboard`); await settle();
 
 // 6. Dashboard incidents panel: property damage and the type legend match the data.
 const ninety = Date.now() - 90 * 86400_000;

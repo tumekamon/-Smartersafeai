@@ -290,6 +290,8 @@ export type CorrectiveAction = {
   projectId: string;
   source: CorrectiveActionSource;
   findingId?: string;
+  /** The incident whose investigation this fix carries out (what will stop it happening again). */
+  incidentId?: string;
   category: HazardCategory;
   priority: RiskLevel;
   location?: SiteLocation;
@@ -410,6 +412,8 @@ export type Incident = {
   customAnswers?: Record<string, string>;
   /** The investigation, recorded by a safety professional. An incident can't be closed without one. */
   investigation?: IncidentInvestigation;
+  /** The fix that carries out the investigation's prevention, tracked like any other task. */
+  correctiveActionId?: string;
 };
 
 export type IncidentInvestigation = {

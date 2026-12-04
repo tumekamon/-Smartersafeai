@@ -55,7 +55,7 @@ export function ManagerSidebar({
   ];
 
   const sites: SideItem[] = [
-    { href: "/projects", label: isAdmin ? "Sites" : "Sites & crew", Icon: IconBuilding, match: ["/projects"] },
+    { href: "/projects", label: "Sites", Icon: IconBuilding, match: ["/projects"] },
     ...(caps.canViewOrgDashboard ? [{ href: "/daily-reports", label: "Daily reports", Icon: IconFileCheck, match: ["/daily-reports", "/daily-report"] }] : []),
     ...(modules.compliance ? [{ href: "/compliance", label: "Compliance", Icon: IconCheckShield, match: ["/compliance"] }] : []),
     ...(modules.incidents ? [{ href: "/incidents", label: "Incidents", Icon: IconAlertTriangle, match: ["/incidents"] }] : []),
@@ -91,7 +91,7 @@ function youGroup(menuMatch: string[]): SideGroup {
     title: "You",
     items: [
       { href: "/settings/profile", label: "Profile", Icon: IconUser, match: ["/settings/profile"] },
-      { href: "/more", label: "Settings & menu", Icon: IconSettings, match: menuMatch },
+      { href: "/more", label: "More", Icon: IconSettings, match: menuMatch },
     ],
   };
 }

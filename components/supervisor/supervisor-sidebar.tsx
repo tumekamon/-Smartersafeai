@@ -44,7 +44,7 @@ export function SupervisorSidebar({
       items: [
         { href: "/inspections", label: "Inspections", Icon: IconFileText, match: ["/inspections"] },
         { href: "/daily-report", label: "Daily report", Icon: IconFileCheck, match: ["/daily-report", "/daily-reports"] },
-        { href: "/projects", label: "Sites & crew", Icon: IconBuilding, match: ["/projects"] },
+        { href: "/projects", label: "Sites", Icon: IconBuilding, match: ["/projects"] },
         ...(modules.compliance ? [{ href: "/compliance", label: "Compliance", Icon: IconCheckShield, match: ["/compliance"] }] : []),
         ...(modules.incidents ? [{ href: "/incidents", label: "Incidents", Icon: IconAlertTriangle, match: ["/incidents"] }] : []),
         { href: "/emergency", label: "Emergency", Icon: IconSiren, match: ["/emergency"], tone: "critical" as const },
@@ -54,7 +54,7 @@ export function SupervisorSidebar({
       title: "You",
       items: [
         { href: "/settings/profile", label: "Profile", Icon: IconUser, match: ["/settings/profile"] },
-        { href: "/more", label: "Settings & menu", Icon: IconSettings, match: ["/more", "/settings"] },
+        { href: "/more", label: "More", Icon: IconSettings, match: ["/more", "/settings"] },
       ],
     },
   ];

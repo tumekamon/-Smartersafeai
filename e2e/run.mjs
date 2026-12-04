@@ -27,6 +27,7 @@ const SUITES = {
   links: { about: "no link bounces or leads nowhere", run: () => node("links.mjs"), bad: (o) => /NOTFOUND|ERROR|REDIRECT (?!\/work )/.test(o) },
   dbtest: { about: "localStorage database", run: () => node("dbtest.mjs"), bad: (o) => /^FAIL/m.test(o) },
   flow: { about: "report → review → assign → fix → approve → close", run: () => node("flow.mjs"), bad: (o) => /FAIL|PAGEERROR/.test(o) },
+  nav: { about: "navigation makes sense for every role", run: () => node("nav.mjs"), bad: (o) => /^FAIL/m.test(o) },
   incident: { about: "incident date/time, investigation, close rule, dashboard, print", run: () => node("incident.mjs"), bad: (o) => /^FAIL/m.test(o) },
   inspect: { about: "run a checklist; a failed item goes to To assign", run: () => node("inspect.mjs"), bad: (o) => !/new findings: \[ '/.test(o) || !/errors: none/.test(o) },
   forms: { about: "every form saves (or refuses with a reason)", run: () => node("forms.mjs"), bad: (o) => /ERROR: /.test(o) },

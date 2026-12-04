@@ -5,8 +5,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
-import { getCompany, getIncident, getUser } from "@/lib/db";
-import { accessibleProject, peopleFor } from "@/lib/scope";
+import { getCompany, getCorrectiveAction, getUser, getIncident, listUsers } from "@/lib/db";
+import { accessibleProject, peopleFor, worksOnSite } from "@/lib/scope";
+import { dueLabel } from "@/lib/tasks";
 import { updateIncidentStatusAction } from "@/lib/actions/incidents";
 import { shortDateTime } from "@/lib/format";
 import { nowMs } from "@/lib/time";
@@ -37,6 +38,9 @@ export default function IncidentPage({ params }: { params: Promise<{ incidentId:
   const investigator = inv ? getUser(inv.investigatorId) : undefined;
   const recorder = inv ? getUser(inv.recordedById) : undefined;
   const canInvestigate = caps.canReviewFindings && !caps.isReadOnly;
+  const fixTask = incident.correctiveActionId ? getCorrectiveAction(incident.correctiveActionId) : undefined;
+  const fixOwner = fixTask ? getUser(fixTask.assignedToId) : undefined;
+  const FIX_STATUS = { open: "Not done yet", completed: "Done, waiting for sign-off", verified: "Approved", closed: "Closed" } as const;
   const editable = canInvestigate && incident.status !== "closed";
 
   const row = "flex flex-col gap-0.5 border-b border-border py-3 sm:flex-row sm:gap-4";
@@ -129,6 +133,20 @@ export default function IncidentPage({ params }: { params: Promise<{ incidentId:
               <dt className={key}>Prevents it again</dt>
               <dd>{inv.preventiveActions}</dd>
             </div>
+            {fixTask && (
+              <div className={row}>
+                <dt className={key}>Fix</dt>
+                <dd>
+                  <Link href={`/corrective-actions/${fixTask.id}`} className="font-semibold text-brand hover:underline print:no-underline">
+                    {FIX_STATUS[fixTask.status]}
+                  </Link>
+                  <span className="text-body">
+                    {" "}· {fixOwner ? `${fixOwner.firstName} ${fixOwner.lastName}` : "Unassigned"}
+                    {fixTask.status === "open" ? ` · ${dueLabel(fixTask, nowMs()).text}` : ""}
+                  </span>
+                </dd>
+              </div>
+            )}
             <div className={`${row} border-b-0`}>
               <dt className={key}>Recorded</dt>
               <dd className="text-sm text-body">{recorder ? `${recorder.firstName} ${recorder.lastName}` : "Unknown"} · {shortDateTime(inv.recordedAt)}</dd>
@@ -143,6 +161,14 @@ export default function IncidentPage({ params }: { params: Promise<{ incidentId:
             people={peopleFor(user)}
             current={inv}
             defaultInvestigatorId={user.id}
+            fix={
+              fixTask
+                ? undefined
+                : {
+                    crew: listUsers(user.companyId).filter((u) => worksOnSite(u, project)),
+                    categories: company?.hazardCategories ?? [],
+                  }
+            }
           />
         )}
       </section>

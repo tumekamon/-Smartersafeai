@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { FIX_WINDOWS } from "@/lib/fix-window";
 import { recordInvestigationAction, type InvestigationState } from "@/lib/actions/incidents";
 import { localDateTimeParts } from "@/lib/format";
 import type { IncidentInvestigation, User } from "@/lib/types";
@@ -17,13 +18,17 @@ export function InvestigationForm({
   people,
   current,
   defaultInvestigatorId,
+  fix,
 }: {
   incidentId: string;
   people: Pick<User, "id" | "firstName" | "lastName" | "title">[];
   current?: IncidentInvestigation;
   defaultInvestigatorId: string;
+  /** Offered when the prevention isn't a fix yet: who can do it (the site's crew) and its categories. */
+  fix?: { crew: Pick<User, "id" | "firstName" | "lastName" | "title">[]; categories: string[] };
 }) {
   const [state, action, pending] = useActionState<InvestigationState, FormData>(recordInvestigationAction, undefined);
+  const [assign, setAssign] = useState(false);
   const when = localDateTimeParts(current ? new Date(current.investigatedAt) : new Date());
   const today = localDateTimeParts().date;
 
@@ -59,6 +64,48 @@ export function InvestigationForm({
         <span className="mb-1.5 block font-bold text-foreground/80">What will stop it happening again</span>
         <textarea name="preventiveActions" required rows={3} maxLength={600} defaultValue={current?.preventiveActions} placeholder="Changes to equipment, procedures, training or supervision." className={`${field} py-3`} />
       </label>
+      {fix && (
+        <fieldset className="space-y-3 rounded-xl border border-border p-4">
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" name="assignFix" checked={assign} onChange={(e) => setAssign(e.target.checked)} className="mt-0.5 h-5 w-5" />
+            <span>
+              <span className="block font-bold text-foreground/80">Assign the prevention as a fix</span>
+              <span className="block text-body">It becomes a task with an owner and a due time, approved like any other fix.</span>
+            </span>
+          </label>
+          {assign && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="block text-sm sm:col-span-3">
+                <span className="mb-1.5 block font-bold text-foreground/80">Who does it</span>
+                <select name="fixAssigneeId" required className={field} defaultValue="">
+                  <option value="" disabled>Pick someone on this site…</option>
+                  {fix.crew.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.firstName} {p.lastName} · {p.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1.5 block font-bold text-foreground/80">Fix within</span>
+                <select name="fixWindow" required defaultValue="7d" className={field}>
+                  {FIX_WINDOWS.map((w) => (
+                    <option key={w.id} value={w.id}>{w.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm sm:col-span-2">
+                <span className="mb-1.5 block font-bold text-foreground/80">Category</span>
+                <select name="fixCategory" required defaultValue={fix.categories[0]} className={field}>
+                  {fix.categories.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </fieldset>
+      )}
       {state?.error && <p role="alert" className="text-sm font-semibold tone-critical">{state.error}</p>}
       {state?.ok && <p role="status" className="text-sm font-semibold tone-good">Investigation saved.</p>}
       <button type="submit" disabled={pending} className="ds-btn ds-btn-primary min-h-12 w-full text-[15px] sm:w-auto sm:px-6">

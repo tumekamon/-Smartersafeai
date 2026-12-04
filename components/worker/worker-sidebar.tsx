@@ -60,7 +60,7 @@ export function WorkerSidebar({
       title: "You",
       items: [
         { href: "/settings/profile", label: "Profile & certificates", Icon: IconFileCheck, match: ["/settings/profile"], badge: certsDue, badgeTone: "hivis" },
-        { href: "/more", label: "Settings & menu", Icon: IconSettings, match: ["/more", "/settings"] },
+        { href: "/more", label: "More", Icon: IconSettings, match: ["/more", "/settings"] },
       ],
     },
   ];

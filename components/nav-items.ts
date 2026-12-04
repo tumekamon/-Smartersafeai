@@ -41,6 +41,7 @@ export function navItemsFor(user: NavUser, hidden: ModuleId[] = []): NavItem[] {
     ];
   }
   const isWorker = user.role === "WORKER" && !user.readOnly;
+  const isSupervisor = user.role === "SUPERVISOR" && !user.readOnly;
   // Labels from the design canvas: Worker "My Day · Tasks", Supervisor "Site · Work".
   const homeLabel = isWorker ? "My Day" : user.role === "SUPERVISOR" ? "Site" : "Home";
   const items: NavItem[] = [
@@ -52,11 +53,17 @@ export function navItemsFor(user: NavUser, hidden: ModuleId[] = []): NavItem[] {
       match: ["/work", "/review", "/assign", "/inspections", "/corrective-actions"],
       badgeKey: "work",
     },
+    // The third tab is each role's next most frequent job: a worker's own reports, a
+    // supervisor's morning check-ins, compliance for everyone else.
     isPlainWorker(user)
       ? { href: "/my-reports", label: "Reports", Icon: IconCamera, match: ["/my-reports", "/hazards"] }
-      : { href: "/compliance", label: "Compliance", Icon: IconFileCheck, match: ["/compliance"] },
-    { href: "/more", label: "More", Icon: IconMenu, match: ["/more", "/projects", "/incidents", "/settings", "/settings/home", "/settings/profile", "/settings/templates", "/settings/incident-form", "/settings/team", "/reports", "/my-reports", "/notifications", "/emergency"] },
+      : isSupervisor
+        ? { href: "/check-ins", label: "Check-ins", Icon: IconCamera, match: ["/check-ins"] }
+        : { href: "/compliance", label: "Compliance", Icon: IconFileCheck, match: ["/compliance"] },
+    { href: "/more", label: "More", Icon: IconMenu, match: ["/more", "/compliance", "/daily-report", "/daily-reports", "/projects", "/incidents", "/settings", "/settings/home", "/settings/profile", "/settings/templates", "/settings/incident-form", "/settings/team", "/reports", "/my-reports", "/notifications", "/emergency"] },
   ];
+  // A read-only (client) account follows progress in Reports; it has no work queue of its own.
+  if (user.readOnly) items[1] = { href: "/reports", label: "Reports", Icon: IconFileCheck, match: ["/reports"] };
   // A route owned by a main tab (e.g. a worker's Reports) must not also light up More.
   const owned = new Set(items.slice(0, -1).flatMap((i) => i.match));
   const more = items[items.length - 1];

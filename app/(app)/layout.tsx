@@ -40,8 +40,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     : undefined;
   // The Work badge counts what this person must act on: findings to review for
   // safety professionals, their own open tasks for everyone else.
+  // The Work badge is the sum of this person's own queues, the same numbers as the sidebar:
+  // to review + to assign for safety professionals (the supervisor frame passes its own),
+  // their open tasks for everyone else.
+  const toReview = caps.canReviewFindings ? findingsToReview(user).length : 0;
+  const toAssign = caps.canCreateCorrectiveActions && !caps.isReadOnly ? findingsToAssign(user).filter((f) => countSiteIds(user).has(f.projectId)).length : 0;
   const workBadge = caps.canReviewFindings
-    ? findingsToReview(user).length
+    ? toReview + toAssign
     : caps.isReadOnly
       ? 0
       : myOpen.filter((a) => !usesWorkingSite(user) || siteIds.has(a.projectId)).length;
@@ -108,10 +113,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         caps={caps}
         navUser={navUser}
         hidden={hidden}
-        badges={{
-          toReview: caps.canReviewFindings ? findingsToReview(user).length : 0,
-          toAssign: findingsToAssign(user).filter((f) => countSiteIds(user).has(f.projectId)).length,
-        }}
+        badges={{ toReview, toAssign }}
         workBadge={workBadge}
         unread={unreadCount(user)}
         canReport={canReport}

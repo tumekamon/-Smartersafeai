@@ -1,11 +1,12 @@
 import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
-import { addIncidentField, createIncident, getCompany, getIncident, getProject, getUser, moveIncidentField, recordIncidentInvestigation, removeIncidentField, updateIncidentStatus } from "@/lib/db";
+import { addIncidentField, createCorrectiveAction, createIncident, getCompany, getIncident, getProject, getUser, moveIncidentField, recordIncidentInvestigation, removeIncidentField, updateIncidentStatus } from "@/lib/db";
 import { accessibleProject, peopleFor, worksOnSite } from "@/lib/scope";
 import { parseLocalDateTime } from "@/lib/format";
-import { INCIDENT_TYPES } from "@/lib/incident-types";
-import type { IncidentStatus, IncidentType } from "@/lib/types";
+import { INCIDENT_TYPES, INCIDENT_TYPE_LABEL } from "@/lib/incident-types";
+import { windowById } from "@/lib/fix-window";
+import type { HazardCategory, IncidentStatus, IncidentType } from "@/lib/types";
 
 const TYPES = INCIDENT_TYPES;
 
@@ -126,6 +127,9 @@ async function moveIncidentFieldActionImpl(formData: FormData) {
   revalidatePath("/settings/incident-form");
 }
 
+/** "at L3 East", or "on site" when the reporter didn't give a level and zone. */
+const where = (l: { level: string; zone: string }) => (l.level === "Site" && l.zone === "General" ? "on site" : `at ${l.level} ${l.zone}`);
+
 export type InvestigationState = { error?: string; ok?: boolean } | undefined;
 
 /** A safety professional records the investigation: when, who, root cause, what prevents it again. */
@@ -148,7 +152,36 @@ async function recordInvestigationActionImpl(_state: InvestigationState, formDat
   if (!rootCause) return { error: "Say what caused it." };
   if (!preventiveActions) return { error: "Say what will stop it happening again." };
 
+  // Optionally turn the prevention into a fix, tracked like any other task (once per incident).
+  const assignFix = formData.get("assignFix") === "on" && !incident.correctiveActionId;
+  let fix: { assigneeId: string; dueAt: string; category: string } | undefined;
+  if (assignFix) {
+    const project = getProject(incident.projectId)!;
+    const assignee = getUser(String(formData.get("fixAssigneeId") ?? ""));
+    if (!assignee || !worksOnSite(assignee, project)) return { error: "Pick who on this site's crew carries out the fix." };
+    const window = windowById(String(formData.get("fixWindow") ?? ""));
+    if (!window) return { error: "Pick how fast the fix must be done." };
+    const category = String(formData.get("fixCategory") ?? "");
+    if (!getCompany(user.companyId)?.hazardCategories.includes(category)) return { error: "Pick the hazard category for the fix." };
+    fix = { assigneeId: assignee.id, dueAt: new Date(Date.now() + window.ms).toISOString(), category };
+  }
+
   recordIncidentInvestigation(incident.id, { investigatedAt: investigatedAt.toISOString(), investigatorId, rootCause, preventiveActions, recordedById: user.id });
+  if (fix) {
+    createCorrectiveAction({
+      projectId: incident.projectId,
+      source: "manual",
+      incidentId: incident.id,
+      category: fix.category as HazardCategory,
+      priority: incident.oshaRecordable || incident.type === "recordable" ? "high" : "medium",
+      location: incident.location,
+      description: `Prevent a repeat of the ${INCIDENT_TYPE_LABEL[incident.type].toLowerCase()} ${where(incident.location)} — ${preventiveActions}`,
+      assignedToId: fix.assigneeId,
+      assignedById: user.id,
+      dueDate: fix.dueAt.slice(0, 10),
+      dueAt: fix.dueAt,
+    });
+  }
   return { ok: true };
 }
 

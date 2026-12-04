@@ -17,7 +17,6 @@ import {
   IconMapPin,
   IconSettings,
   IconSiren,
-  IconUser,
 } from "@/components/ui/icons";
 
 export type WorkerMenuData = {
@@ -145,13 +144,6 @@ export function WorkerMenu({ data, variant }: { data: WorkerMenuData; variant: "
           Settings
         </h2>
         <ul className="divide-y divide-border">
-          <li>
-            <Link href="/settings/profile" className={row}>
-              <IconUser width={18} height={18} className="text-body" />
-              <span className="flex-1">Profile and password</span>
-              <IconChevronRight width={16} height={16} className="text-muted" />
-            </Link>
-          </li>
           <li className={`${row} hover:bg-transparent`}>
             <IconSettings width={18} height={18} className="text-body" />
             <span className="flex-1">Appearance</span>

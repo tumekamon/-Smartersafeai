@@ -49,22 +49,32 @@ export default function MorePage() {
   const unread = worker ? unreadCount(user) : 0;
 
   const isOwner = user.role === "ADMIN" && !user.readOnly;
+  const supervisor = user.role === "SUPERVISOR" && !user.readOnly;
+  // On phones this page is the menu for everything not on the four tabs, so it carries every
+  // sidebar entry the tabs don't (desktop has them all in the sidebar). Emergency for everyone.
   const tiles = [
-    { href: "/emergency", label: "Emergency", meta: "911, first aid, muster", Icon: IconSiren, show: worker },
+    { href: "/emergency", label: "Emergency", meta: "911, first aid, muster", Icon: IconSiren, show: true },
     { href: "/my-reports", label: "My reports", meta: reportsOpen ? `${reportsOpen} in progress` : "What you reported", Icon: IconCamera, show: worker && !isPlainWorker(user) },
     { href: "/notifications", label: "Notifications", meta: unread ? `${unread} new` : "All caught up", Icon: IconBell, show: worker },
     // The owner's tabs are Setup/Team/Sites, so the day-to-day areas live here for them.
     { href: "/dashboard?view=safety", label: "Safety picture", meta: "Score, trends, hotspots", Icon: IconGrid, show: isOwner },
     { href: "/work", label: "Work", meta: "Review, assign, fixes", Icon: IconFileText, show: isOwner },
-    { href: "/compliance", label: "Compliance", meta: "Certs, permits, PPE", Icon: IconFileText, show: isOwner },
-    { href: "/daily-reports", label: "Daily site reports", meta: "Due 08:00", Icon: IconFileText, show: isOwner },
-    { href: "/projects", label: isOwner ? "Sites" : "Projects", meta: `${activeProjects} active`, Icon: IconFolder, show: !isOwner },
+    { href: "/daily-report", label: "Daily report", meta: "Due 08:00", Icon: IconFileText, show: supervisor },
+    { href: "/daily-reports", label: "Daily site reports", meta: "Due 08:00", Icon: IconFileText, show: !supervisor && caps.canViewOrgDashboard },
+    { href: "/compliance", label: "Compliance", meta: "Certs, permits, PPE", Icon: IconFileText, show: (isOwner || supervisor) && moduleVisible(getCompany(user.companyId), user, "compliance") },
+    { href: "/projects", label: "Sites", meta: `${activeProjects} active`, Icon: IconFolder, show: !isOwner },
     { href: "/incidents", label: "Incidents", meta: `${openIncidents} open`, Icon: IconAlertTriangle, show: moduleVisible(getCompany(user.companyId), user, "incidents") },
     { href: "/reports", label: "Reports", meta: "Print, PDF or CSV", Icon: IconFileText, show: caps.canViewReports },
-    { href: "/settings#templates", label: "Templates", meta: "Daily checklists", Icon: IconFileText, show: caps.canManageTemplates },
     { href: "/settings/home", label: "Role screens", meta: "What each role sees", Icon: IconGrid, show: caps.canManageSettings },
     { href: "/settings/team", label: "Team", meta: "People & role levels", Icon: IconUsers, show: caps.canManageSettings },
-    { href: "/settings", label: "Settings", meta: caps.canManageSettings ? "Branding, hazards" : "Preferences", Icon: IconSettings, show: true },
+    // One entry for the Settings page, named for what this person finds there.
+    {
+      href: "/settings",
+      label: caps.canManageSettings ? "Settings" : "Checklists",
+      meta: caps.canManageSettings ? "Branding, hazards, checklists" : "Checklist templates",
+      Icon: IconSettings,
+      show: caps.canManageSettings || caps.canManageTemplates,
+    },
     { href: "/settings/profile", label: "My profile", meta: "Details & certifications", Icon: IconUser, show: true },
   ].filter((t) => t.show);
 
@@ -137,7 +147,7 @@ function WorkerMore({ user }: { user: User }) {
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <header className="flex flex-col gap-1.5">
         <span className="eyebrow">Settings and shortcuts</span>
-        <h1 className="disp text-[32px] leading-tight sm:text-[36px]">Menu</h1>
+        <h1 className="disp text-[32px] leading-tight sm:text-[36px]">More</h1>
       </header>
       <WorkerMenu variant="page" data={data} />
       <section className="card flex flex-wrap items-center justify-between gap-4 p-4">

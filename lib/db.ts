@@ -529,6 +529,7 @@ export function createCorrectiveAction(input: {
   projectId: string;
   source: CorrectiveAction["source"];
   findingId?: string;
+  incidentId?: string;
   category: CorrectiveAction["category"];
   priority: RiskLevel;
   location?: SiteLocation;
@@ -544,6 +545,7 @@ export function createCorrectiveAction(input: {
     projectId: input.projectId,
     source: input.source,
     findingId: input.findingId,
+    incidentId: input.incidentId,
     category: input.category,
     priority: input.priority,
     location: input.location,
@@ -558,6 +560,10 @@ export function createCorrectiveAction(input: {
   store.correctiveActions.push(action);
   if (input.findingId) {
     attachCorrectiveActionToFinding(input.findingId, action.id);
+  }
+  if (input.incidentId) {
+    const incident = getIncident(input.incidentId);
+    if (incident) incident.correctiveActionId = action.id;
   }
   return action;
 }
