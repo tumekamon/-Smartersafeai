@@ -5,7 +5,7 @@ import { chromium } from "playwright-core";
 import { browserOptions, OUT } from "./config.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
-const U = { manager: "patrick@besco.example", supervisor: "justus@besco.example", worker: "kevin@besco.example", client: "dana@walsh.example", director: "director@besco.example" };
+const U = { manager: "patrick@besco.example", supervisor: "justus@besco.example", worker: "kevin@besco.example", client: "dana@walsh.example", director: "jordan@besco.example" };
 const browser = await chromium.launch({ ...browserOptions });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 page.setDefaultTimeout(6000);
@@ -13,7 +13,7 @@ page.on("pageerror", (e) => console.log(`FAIL pageerror ${page.url()} ${e.messag
 const ok = (name, pass, extra = "") => console.log(`${pass ? "ok  " : "FAIL"} ${name}${pass ? "" : ` ${extra}`}`);
 const settle = async (ms = 900) => { await page.waitForLoadState("load"); await page.waitForTimeout(ms); };
 const go = async (p) => { await page.goto(BASE + p); await settle(); };
-const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v4")));
+const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v5")));
 const text = () => page.evaluate(() => document.querySelector("main").innerText);
 const shot = (n) => page.screenshot({ path: `${OUT}/client-${n}.png`, fullPage: true });
 async function login(role) {
@@ -165,7 +165,7 @@ await step("paper checklist", async () => {
 
 await step("hazard to both", async () => {
   await login("worker");
-  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("smartsafe.db.v4")); window.n = d.findings.length; });
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("smartsafe.db.v5")); window.n = d.findings.length; });
   const d = await db(); const f = d.findings.find((x) => x.source === "field" && x.reviewerDecision === "pending" && x.projectId === "p_markey");
   ok("seed has a field hazard waiting", !!f);
   if (!f) return;

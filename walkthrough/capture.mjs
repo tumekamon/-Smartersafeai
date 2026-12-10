@@ -64,7 +64,7 @@ async function login(role) {
   await page.waitForURL(/dashboard/, { timeout: 10000 });
   await settle(1100);
 }
-const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v4")));
+const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v5")));
 const scrollY = async (y) => { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(400); };
 
 // ---------- Fresh demo data ----------

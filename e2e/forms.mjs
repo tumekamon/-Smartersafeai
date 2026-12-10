@@ -42,7 +42,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]));
 const settle = async () => { await page.waitForLoadState("load"); await page.waitForTimeout(900); };
-const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v4")));
+const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v5")));
 const changed = (a, b) => Object.keys(b).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => (Array.isArray(b[k]) && Array.isArray(a[k]) && b[k].length !== a[k].length ? `${k}(${a[k].length}→${b[k].length})` : k));
 let who = "";
 async function login(role) {
