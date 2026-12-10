@@ -13,8 +13,8 @@ import { emptyStore, installStore, seedStore, store } from "@/lib/db";
 import type { Store } from "@/lib/seed";
 
 // Bumped when the demo data changes shape or size: every device then starts afresh.
-const DB_KEY = "smartsafe.db.v3";
-const OLD_KEYS = ["smartsafe.db.v1", "smartsafe.db.v2"];
+const DB_KEY = "smartsafe.db.v4";
+const OLD_KEYS = ["smartsafe.db.v1", "smartsafe.db.v2", "smartsafe.db.v3"];
 /** Marks a value moved to IndexedDB. A control character, so no typed text can clash. */
 const REF = "\u0000att:";
 const INLINE_MAX = 2048;
@@ -117,7 +117,12 @@ export async function loadDb(): Promise<void> {
   if (loaded) return;
   for (const k of OLD_KEYS) {
     try {
+      if (localStorage.getItem(k) === null) continue;
       localStorage.removeItem(k);
+      // Starting afresh means from the sign-in page, too.
+      localStorage.removeItem("smartsafe.login-failures");
+      localStorage.removeItem("smartsafe.session");
+      sessionStorage.removeItem("smartsafe.session");
     } catch {}
   }
   const raw = safeGet(DB_KEY);

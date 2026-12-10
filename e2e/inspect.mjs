@@ -8,7 +8,7 @@ const browser = await chromium.launch({ ...browserOptions });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 const errs = []; page.on("pageerror", (e) => errs.push(e.message.split("\n")[0]));
 const s = async () => { await page.waitForLoadState("load"); await page.waitForTimeout(900); };
-const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v3")));
+const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v4")));
 await page.goto(`${BASE}/login`); await s();
 await page.evaluate(() => localStorage.clear()); await page.reload(); await s();
 await page.fill("#email", "justus@besco.example"); await page.fill("#password", "demo1234"); await page.click('button[type="submit"]'); await page.waitForURL(/dashboard/);

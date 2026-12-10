@@ -13,7 +13,7 @@ page.on("pageerror", (e) => errors.push(`PAGEERROR ${e.message.split("\n")[0]}`)
 page.on("console", (m) => m.type() === "error" && errors.push(`CONSOLE ${m.text().slice(0, 200)}`));
 
 const settle = async () => { await page.waitForLoadState("load"); await page.waitForTimeout(700); };
-const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v3")));
+const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v4")));
 const step = (s) => console.log(`\n# ${s}`);
 const fail = async (msg) => {
   console.log("FAIL:", msg, "\nURL:", page.url(), "\nTEXT:", (await page.evaluate(() => document.body.innerText)).slice(0, 1200));
@@ -139,7 +139,7 @@ const txt = await page.evaluate(() => document.body.innerText);
 console.log(txt.includes("Closed") ? "ok: closed shown" : "WARN: 'Closed' not shown");
 const imgs = await page.$$eval("img", (is) => is.filter((i) => i.src.startsWith("data:image")).length);
 console.log("data images on page:", imgs);
-const raw = await page.evaluate(() => localStorage.getItem("smartsafe.db.v3"));
+const raw = await page.evaluate(() => localStorage.getItem("smartsafe.db.v4"));
 console.log("localStorage db size:", raw.length, "chars; file refs:", (raw.match(/\\u0000att:/g) || []).length);
 
 console.log("\n== errors\n" + ([...new Set(errors)].join("\n") || "none"));
