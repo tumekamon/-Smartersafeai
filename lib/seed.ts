@@ -397,7 +397,7 @@ export function buildSeed(now: Date): Store {
     // Patrick plays the L2 Safety Manager.
     mk("u_lawrence", "Lawrence", "Kibet", "ADMIN", "Owner · Administrator", "lawrence@besco.example", true),
     // For presenting to the client's director: sees everything, opens on the safety picture.
-    { ...mk("u_director", "BESCO", "Director", "ADMIN", "Director", "director@besco.example", true), opensOnSafety: true },
+    { ...mk("u_director", "Guest", "Director", "ADMIN", "Director", "director@besco.example", true), opensOnSafety: true },
     mk("u_patrick", "Patrick", "Murani", "SAFETY_MANAGER", "Safety Manager", "patrick@besco.example", true),
     mk("u_amon", "Amon", "Tumek", "SAFETY_MANAGER", "Site Safety Manager", "amon@besco.example", true),
     mk("u_justus", "Justus", "Gitau", "SUPERVISOR", "Electrical Superintendent", "justus@besco.example", true),
