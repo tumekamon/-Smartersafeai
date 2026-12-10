@@ -16,7 +16,8 @@ import {
   type CertStatus,
 } from "@/lib/metrics";
 import { currency, shortDate, shortDateTime } from "@/lib/format";
-import type { CertificationType } from "@/lib/types";
+import { PERMIT_STATE } from "@/lib/permits";
+import type { CertificationType, Permit } from "@/lib/types";
 import { Donut } from "@/components/viz/donut";
 import { Avatar } from "@/components/ui/avatar";
 import { IconArrowRight } from "@/components/ui/icons";
@@ -66,6 +67,7 @@ export default function CompliancePage({
       <div className="flex flex-wrap items-center justify-end gap-4 empty:hidden">
         
         {tab === "training" && caps.canManageCompliance && <Link href="/compliance/training/new" className="rounded-lg bg-sidebar-accent px-4 py-1.5 text-sm font-semibold text-white">+ Log training</Link>}
+        {tab === "permits" && caps.canViewReports && <Link href="/reports/permits" className="rounded-lg px-4 py-1.5 text-sm font-semibold ring-1 ring-border hover:bg-surface-muted">Permit report</Link>}
         {tab === "permits" && caps.canManageCompliance && <Link href="/compliance/permits/new" className="rounded-lg bg-sidebar-accent px-4 py-1.5 text-sm font-semibold text-white">+ Issue permit</Link>}
         {tab === "ppe" && caps.canManageSettings && <Link href="/compliance/ppe/new" className="rounded-lg bg-sidebar-accent px-4 py-1.5 text-sm font-semibold text-white">+ Receive PPE</Link>}
         {tab === "equipment" && caps.canManageSettings && <Link href="/compliance/equipment/new" className="rounded-lg bg-sidebar-accent px-4 py-1.5 text-sm font-semibold text-white">+ Add asset</Link>}
@@ -288,9 +290,9 @@ function Permits({ scope }: { scope: Scope }) {
   const permits = listPermits(companyId).filter((p) => !siteIds || siteIds.has(p.projectId));
   const summary = permitSummary(companyId, siteIds);
   const active = permits.filter((p) => permitState(p, now) === "active");
-  const log = permits.filter((p) => new Date(p.startsAt).getTime() <= now).slice(0, 30);
-  const stateBadge = { active: "badge-good", closed: "badge-neutral", expired: "badge-serious", upcoming: "badge-info" } as const;
-  const stateLabel = { active: "Active", closed: "Closed", expired: "Expired, not closed", upcoming: "Scheduled" } as const;
+  // What needs doing first: expired ones still open, then scheduled, then the latest.
+  const first = (p: Permit) => ({ expired: 0, upcoming: 1, active: 2, closed: 2 })[permitState(p, now)];
+  const log = [...permits].sort((a, b) => first(a) - first(b)).slice(0, 30);
 
   return (
     <div className="space-y-5">
@@ -320,7 +322,7 @@ function Permits({ scope }: { scope: Scope }) {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="eyebrow">{p.type}</p>
-                  <h3 className="mt-1 text-sm font-semibold leading-snug">{p.description}</h3>
+                  <h3 className="mt-1 text-sm font-semibold leading-snug"><Link href={`/compliance/permits/${p.id}`} className="hover:underline">{p.description}</Link></h3>
                   <p className="mt-1 text-xs text-foreground/50">{getProject(p.projectId)?.shortName} · {p.location.level} {p.location.zone}</p>
                 </div>
                 <span className="live-dot mt-1 shrink-0" />
@@ -362,11 +364,11 @@ function Permits({ scope }: { scope: Scope }) {
                 const issuer = getUser(p.issuedById);
                 return (
                   <tr key={p.id} className="border-b border-border last:border-0">
-                    <td className="px-5 py-2.5"><p className="font-medium">{p.type}</p><p className="text-xs text-foreground/50">{p.description}</p></td>
+                    <td className="px-5 py-2.5"><Link href={`/compliance/permits/${p.id}`} className="font-medium hover:underline">{p.type}</Link><p className="text-xs text-foreground/50">{p.description}</p></td>
                     <td className="px-3 py-2.5 text-foreground/70">{getProject(p.projectId)?.shortName}<span className="text-foreground/45"> · {p.location.level} {p.location.zone}</span></td>
                     <td className="px-3 py-2.5 text-foreground/70">{issuer?.firstName} {issuer?.lastName}</td>
                     <td className="px-3 py-2.5 text-xs text-foreground/55">{shortDateTime(p.startsAt)}</td>
-                    <td className="px-5 py-2.5 text-right"><span className={`badge ${stateBadge[st]}`}>{stateLabel[st]}</span></td>
+                    <td className="px-5 py-2.5 text-right"><span className={`badge ${PERMIT_STATE[st].badge}`}>{PERMIT_STATE[st].label}</span></td>
                   </tr>
                 );
               })}

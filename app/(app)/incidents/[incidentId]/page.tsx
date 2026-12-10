@@ -13,6 +13,7 @@ import { shortDateTime } from "@/lib/format";
 import { nowMs } from "@/lib/time";
 import { IncidentStatusBadge, IncidentTypeBadge } from "@/components/ui/badges";
 import { InvestigationForm } from "@/components/incidents/investigation-form";
+import { IncidentDocuments } from "@/components/incidents/incident-documents";
 import { PrintButton } from "@/components/print-button";
 import { Avatar } from "@/components/ui/avatar";
 import { IconArrowRight, IconMapPin } from "@/components/ui/icons";
@@ -63,6 +64,7 @@ export default function IncidentPage({ params }: { params: Promise<{ incidentId:
           <IncidentTypeBadge type={incident.type} />
           {incident.oshaRecordable && <span className="badge badge-critical">OSHA recordable</span>}
           <IncidentStatusBadge status={incident.status} />
+          <span className="badge badge-neutral">{incident.reportKind === "full" ? "Full report" : "Quick report"}</span>
         </div>
         <h1 className="disp text-[28px] leading-tight sm:text-[32px]">{incident.description}</h1>
         <p className="flex items-center gap-1.5 text-sm text-body">
@@ -98,6 +100,22 @@ export default function IncidentPage({ params }: { params: Promise<{ incidentId:
               <dd>{incident.immediateAction}</dd>
             </div>
           )}
+          {incident.obNumber && (
+            <div className={row}>
+              <dt className={key}>OB number</dt>
+              <dd>{incident.obNumber}</dd>
+            </div>
+          )}
+          {incident.witnesses?.map((w, n) => (
+            <div key={n} className={row}>
+              <dt className={key}>Witness</dt>
+              <dd>
+                <span className="font-semibold">{w.name}</span>
+                {w.contact && <span className="text-body"> · {w.contact}</span>}
+                {w.statement && <span className="block text-sm">&ldquo;{w.statement}&rdquo;</span>}
+              </dd>
+            </div>
+          ))}
           {fields.map((f) => (
             <div key={f.id} className={row}>
               <dt className={key}>{f.label}</dt>
@@ -113,6 +131,11 @@ export default function IncidentPage({ params }: { params: Promise<{ incidentId:
         </dl>
       </section>
 
+      <IncidentDocuments
+        incident={incident}
+        canAdd={!caps.isReadOnly && incident.status !== "closed" && (incident.reportedById === user.id || caps.canVerifyActions)}
+      />
+
       <section className="card space-y-4 p-5" aria-label="Investigation">
         <h2 className="text-lg font-bold">Investigation</h2>
         {inv && (
@@ -125,6 +148,24 @@ export default function IncidentPage({ params }: { params: Promise<{ incidentId:
               <dt className={key}>By</dt>
               <dd>{investigator ? `${investigator.firstName} ${investigator.lastName} · ${investigator.title}` : "Unknown"}</dd>
             </div>
+            {inv.interviewed && (
+              <div className={row}>
+                <dt className={key}>Interviewed</dt>
+                <dd>{inv.interviewed}</dd>
+              </div>
+            )}
+            {inv.sequence && (
+              <div className={row}>
+                <dt className={key}>What happened</dt>
+                <dd className="whitespace-pre-line">{inv.sequence}</dd>
+              </div>
+            )}
+            {!!inv.contributingFactors?.length && (
+              <div className={row}>
+                <dt className={key}>What contributed</dt>
+                <dd>{inv.contributingFactors.join(", ")}</dd>
+              </div>
+            )}
             <div className={row}>
               <dt className={key}>Root cause</dt>
               <dd>{inv.rootCause}</dd>

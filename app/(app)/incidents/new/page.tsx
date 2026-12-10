@@ -1,5 +1,7 @@
 "use client";
 
+import { use } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { useCurrentUser } from "@/lib/dal";
 import { NoSiteNotice } from "@/components/site/no-site-notice";
@@ -7,13 +9,19 @@ import { getCapabilities } from "@/lib/authz";
 import { getCompany } from "@/lib/db";
 import { workingPeople, workingSites } from "@/lib/site-focus";
 import { reportIncidentAction } from "@/lib/actions/incidents";
+import { FullReportFields } from "@/components/incidents/full-report-fields";
 import { localDateTimeParts } from "@/lib/format";
 import { INCIDENT_TYPES, INCIDENT_TYPE_LABEL } from "@/lib/incident-types";
 
 const TYPES = INCIDENT_TYPES.map((value) => ({ value, label: INCIDENT_TYPE_LABEL[value] }));
 
-export default function NewIncidentPage() {
+/**
+ * Two incident reports (client, 7 Dec): the quick one, and a full one with the OB number,
+ * witnesses and supporting documents.
+ */
+export default function NewIncidentPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const user = useCurrentUser();
+  const full = use(searchParams).kind === "full";
   if (getCapabilities(user).isReadOnly) redirect("/dashboard");
 
   const projects = workingSites(user);
@@ -34,9 +42,13 @@ export default function NewIncidentPage() {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Report an incident</h1>
         <p className="mt-1 text-sm text-foreground/60">Near miss, first aid, recordable, property damage, or illness — log it here.</p>
+        <nav aria-label="Kind of report" className="mt-4 flex flex-wrap gap-2">
+          <Link href="/incidents/new" aria-current={!full ? "page" : undefined} className="ds-chip">Quick report</Link>
+          <Link href="/incidents/new?kind=full" aria-current={full ? "page" : undefined} className="ds-chip">Full report with documents</Link>
+        </nav>
       </div>
 
-      <form action={reportIncidentAction} className="card space-y-5 p-5">
+      <form onSubmit={(e) => { e.preventDefault(); reportIncidentAction(new FormData(e.currentTarget)); }} className="card space-y-5 p-5">
         <fieldset>
           <legend className="mb-2 text-sm font-bold text-foreground/80">What kind?</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -162,6 +174,8 @@ export default function NewIncidentPage() {
             />
           </label>
         </div>
+
+        {full && <FullReportFields />}
 
         <button type="submit" className="min-h-16 w-full rounded-2xl bg-sidebar-accent px-4 text-lg font-extrabold text-white">
           Report incident

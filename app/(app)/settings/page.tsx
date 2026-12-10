@@ -20,7 +20,7 @@ export default function SettingsPage() {
   const company = getCompany(user.companyId);
   if (!company) redirect("/dashboard");
 
-  const templates = canEditTemplates ? listTemplates(user.companyId) : [];
+  const templates = canEditTemplates ? listTemplates(user.companyId, { includeForms: true }) : [];
   const memberCount = canManage ? listUsers(user.companyId).length : 0;
 
   return (

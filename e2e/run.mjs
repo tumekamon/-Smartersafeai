@@ -29,6 +29,7 @@ const SUITES = {
   flow: { about: "report → review → assign → fix → approve → close", run: () => node("flow.mjs"), bad: (o) => /FAIL|PAGEERROR/.test(o) },
   nav: { about: "navigation makes sense for every role", run: () => node("nav.mjs"), bad: (o) => /^FAIL/m.test(o) },
   incident: { about: "incident date/time, investigation, close rule, dashboard, print", run: () => node("incident.mjs"), bad: (o) => /^FAIL/m.test(o) },
+  client: { about: "pre-task plans, permits, documents, paper checklists, discipline", run: () => node("client.mjs"), bad: (o) => /^FAIL/m.test(o) },
   inspect: { about: "run a checklist; a failed item goes to To assign", run: () => node("inspect.mjs"), bad: (o) => !/new findings: \[ '/.test(o) || !/errors: none/.test(o) },
   forms: { about: "every form saves (or refuses with a reason)", run: () => node("forms.mjs"), bad: (o) => /ERROR: /.test(o) },
   consistency: {

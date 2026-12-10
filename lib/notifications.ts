@@ -1,5 +1,7 @@
 import {
   getInboxSeen,
+  getInspection,
+  listFindings,
   getProject,
   getTemplate,
   getUser,
@@ -13,6 +15,9 @@ import { certificationSlots } from "@/lib/certifications";
 import { checkInDay } from "@/lib/check-in";
 import { myReports } from "@/lib/my-reports";
 import { accessibleProject, isSiteScoped, sitesFor } from "@/lib/scope";
+import { getCapabilities } from "@/lib/authz";
+import { disciplineFor, levelLabel } from "@/lib/discipline";
+import { plansToSign } from "@/lib/ptp";
 import { outOfService } from "@/lib/equipment-status";
 import { daysLeft, PRIORITY, taskTitle } from "@/lib/tasks";
 import type { User } from "@/lib/types";
@@ -25,7 +30,7 @@ export type NoticeTone = "critical" | "warning" | "good" | "info";
 export type Notice = {
   id: string;
   tone: NoticeTone;
-  kind: "task" | "check-in" | "certificate" | "report" | "checklist";
+  kind: "task" | "check-in" | "certificate" | "report" | "checklist" | "sign";
   title: string;
   body?: string;
   href: string;
@@ -152,18 +157,47 @@ export function noticesFor(user: User, now = Date.now()): Notice[] {
   }
 
   // Checklists -----------------------------------------------------------------
+  // Hazards and failed checks go to both the site's supervisor and the safety manager.
   const lead = user.role === "SUPERVISOR" && !user.readOnly;
+  const safety = user.role === "SAFETY_MANAGER" && getCapabilities(user).canReviewFindings;
+  const responsible = lead || safety;
+  for (const f of responsible ? listFindings(user.companyId) : []) {
+    if (f.source === "checklist" || Date.parse(f.createdAt) <= now - 7 * DAY || !accessibleProject(user, f.projectId)) continue;
+    const by = getUser(getInspection(f.inspectionId)?.inspectorId ?? "");
+    if (by?.id === user.id) continue;
+    out.push({
+      id: `haz-${f.id}`,
+      tone: f.riskLevel === "critical" ? "critical" : "warning",
+      kind: "report",
+      title: `Hazard reported: ${f.title}`,
+      body: `${getProject(f.projectId)?.shortName} · ${f.location.level} ${f.location.zone}${by ? ` · by ${by.firstName} ${by.lastName}` : ""}`,
+      href: safety && f.reviewerDecision === "pending" ? "/review" : `/inspections/${f.inspectionId}`,
+      at: f.createdAt,
+    });
+  }
+
+  // Waiting for this person's signature -----------------------------------------
+  for (const p of plansToSign(user, now)) {
+    out.push({ id: `ptp-${p.id}`, tone: "warning", kind: "sign", title: "Sign today's pre-task plan", body: p.task, href: `/pre-task-plans/${p.id}`, at: p.createdAt });
+  }
+  for (const d of disciplineFor(user)) {
+    if (d.userId !== user.id || d.acknowledgedAt) continue;
+    out.push({ id: `disc-${d.id}`, tone: "critical", kind: "sign", title: `${levelLabel(d.level)}: read and sign`, body: d.category, href: `/discipline/${d.id}`, at: d.issuedAt });
+  }
   for (const i of listInspections(user.companyId)) {
     const template = getTemplate(i.templateId);
     if (!template || template.system) continue;
-    const site = isSiteScoped(user) ? accessibleProject(user, i.projectId) : undefined;
+    const site = isSiteScoped(user) || safety ? accessibleProject(user, i.projectId) : undefined;
     if (!site) continue;
+    if (recent(i.submittedAt) && i.signoffs?.some((s) => s.userId === user.id && !s.signedAt)) {
+      out.push({ id: `chk-sign-${i.id}`, tone: "warning", kind: "sign", title: "Sign the group checklist", body: `${template.name} · ${site.shortName}`, href: `/inspections/${i.id}`, at: i.submittedAt });
+    }
     if (i.inspectorId === user.id) {
       const by = i.acknowledgedById ? getUser(i.acknowledgedById) : undefined;
       if (by && i.acknowledgedAt && recent(i.acknowledgedAt)) {
         out.push({ id: `chk-ok-${i.id}`, tone: "good", kind: "checklist", title: `${by.firstName} reviewed your checklist`, body: `${template.name} · ${site.shortName}`, href: `/inspections/${i.id}`, at: i.acknowledgedAt });
       }
-    } else if (lead && Date.parse(i.submittedAt) > now - 7 * DAY) {
+    } else if (responsible && Date.parse(i.submittedAt) > now - 7 * DAY) {
       const bad = listFindingsForInspection(i.id);
       if (!bad.length) continue;
       const critical = bad.filter((f) => f.riskLevel === "critical");

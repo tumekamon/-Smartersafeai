@@ -10,6 +10,7 @@ import type { Company, User, UserRole } from "@/lib/types";
 export type ManagerSectionId =
   | "score"
   | "tiles"
+  | "safetyWork"
   | "attention"
   | "insights"
   | "trend"
@@ -35,6 +36,7 @@ export type RoleLayout = {
 export const MANAGER_SECTIONS: { id: ManagerSectionId; label: string }[] = [
   { id: "score", label: "Safety score" },
   { id: "tiles", label: "Key numbers" },
+  { id: "safetyWork", label: "Safety audits and pre-task plans" },
   { id: "attention", label: "Needs your attention" },
   { id: "insights", label: "AI insights" },
   { id: "trend", label: "Findings vs. closures chart" },

@@ -26,6 +26,8 @@ export type User = {
   /** Home-screen tiles this user picked; unset means the defaults. */
   dashboardTiles?: string[];
   featured?: boolean;
+  /** An owner who is here to look rather than set up: signs in to the safety picture, not Setup. */
+  opensOnSafety?: boolean;
 };
 
 export type Company = {
@@ -206,6 +208,10 @@ export type InspectionTemplate = {
   fields?: IncidentField[];
   /** Built-in template (e.g. quick hazard reports): hidden from pickers and settings. */
   system?: boolean;
+  /** A form template, not a checklist to run: the daily pre-task plan, or one type of permit. Editable in settings. */
+  kind?: "ptp" | "permit";
+  /** Which permit this template is for (kind "permit"). */
+  permitType?: PermitType;
 };
 
 export type ChecklistResponseValue = "pass" | "fail" | "na";
@@ -279,6 +285,91 @@ export type Inspection = {
   acknowledgedAt?: string;
   /** Answers to the template's fields, keyed by field id. */
   details?: Record<string, string>;
+  /** The inspector's overall comment, whatever the result. */
+  comment?: string;
+  /** Done as a group: everyone who took part signs against their name. */
+  signoffs?: SignOff[];
+  /** Done on paper and uploaded: the scanned report, and the day it was done. */
+  paper?: { files: Attachment[]; doneOn: string };
+};
+
+/** One person's signature on a group record. No `signedAt` = still to sign. */
+export type SignOff = {
+  userId: string;
+  signedAt?: string;
+  /** Drawn signature (PNG data URL). */
+  signature?: string;
+  /** Signed the paper copy instead. */
+  onPaper?: boolean;
+  /** Whose device and account collected it, when the person didn't sign in themselves. */
+  witnessedById?: string;
+};
+
+/** A supporting file: an OB extract, a witness statement, a scanned checklist. */
+export type Attachment = {
+  id: string;
+  /** What it is, e.g. "Witness statement". */
+  kind: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  addedById: string;
+  addedAt: string;
+};
+
+/** One precaution confirmed on a pre-task plan or permit. A "no" stops the work, so it is never saved. */
+export type FormAnswer = { itemId: string; label: string; section?: string; value: "yes" | "na" };
+
+/**
+ * The daily pre-task plan (PTP): the crew's plan for a task, its hazards and controls.
+ * Everyone named on it must sign before it goes to safety, who then reviews it.
+ */
+export type PreTaskPlan = {
+  id: string;
+  companyId: string;
+  projectId: string;
+  /** Local calendar day it covers, YYYY-MM-DD. */
+  day: string;
+  location: SiteLocation;
+  task: string;
+  steps: { step: string; hazard: string; control: string }[];
+  answers: FormAnswer[];
+  note?: string;
+  signoffs: SignOff[];
+  createdById: string;
+  createdAt: string;
+  status: "signing" | "submitted" | "reviewed";
+  submittedAt?: string;
+  reviewedById?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
+};
+
+export type DisciplineLevel = "verbal" | "written" | "final" | "suspension" | "termination";
+
+/** A disciplinary action. Only safety, the person's supervisor and the person themselves see it. */
+export type DisciplinaryAction = {
+  id: string;
+  companyId: string;
+  projectId: string;
+  /** Who it is about. */
+  userId: string;
+  level: DisciplineLevel;
+  category: string;
+  occurredOn: string;
+  description: string;
+  /** What they must do from now on. */
+  expectation: string;
+  suspensionDays?: number;
+  issuedById: string;
+  issuedAt: string;
+  acknowledgedAt?: string;
+  signature?: string;
+  /** Collected on someone else's account, or the witness to a refusal. */
+  witnessedById?: string;
+  refusedToSign?: boolean;
+  employeeComment?: string;
 };
 
 export type CorrectiveActionStatus = "open" | "completed" | "verified" | "closed";
@@ -355,7 +446,7 @@ export type Certification = {
   reviewNote?: string;
 };
 
-export type PermitType = "Hot Work" | "Confined Space" | "Excavation" | "Energized Work";
+export type PermitType = "Hot Work" | "Confined Space" | "Excavation" | "Energized Work" | "Work at Height" | "Critical Lift" | "LOTO";
 
 export type Permit = {
   id: string;
@@ -369,6 +460,12 @@ export type Permit = {
   startsAt: string;
   expiresAt: string;
   closedAt?: string;
+  closedById?: string;
+  closeNote?: string;
+  /** The template's details (gas readings, depth), keyed by field id, with the label as it read then. */
+  details?: { label: string; value: string }[];
+  /** Precautions confirmed before it was issued. */
+  answers?: FormAnswer[];
 };
 
 export type PpeItem = {
@@ -410,6 +507,12 @@ export type Incident = {
   closedAt?: string;
   /** Answers to the company's own incident questions, keyed by field id. */
   customAnswers?: Record<string, string>;
+  /** "full" = the detailed report with witnesses and supporting documents. Missing means the quick report. */
+  reportKind?: "quick" | "full";
+  /** Occurrence book (OB) number. */
+  obNumber?: string;
+  witnesses?: { name: string; contact?: string; statement?: string }[];
+  documents?: Attachment[];
   /** The investigation, recorded by a safety professional. An incident can't be closed without one. */
   investigation?: IncidentInvestigation;
   /** The fix that carries out the investigation's prevention, tracked like any other task. */
@@ -421,6 +524,10 @@ export type IncidentInvestigation = {
   investigatedAt: string;
   investigatorId: string;
   rootCause: string;
+  /** What happened, in order. */
+  sequence?: string;
+  contributingFactors?: string[];
+  interviewed?: string;
   /** What will stop it happening again. */
   preventiveActions: string;
   recordedById: string;

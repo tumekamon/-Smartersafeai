@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { FIX_WINDOWS } from "@/lib/fix-window";
 import { recordInvestigationAction, type InvestigationState } from "@/lib/actions/incidents";
+import { INVESTIGATION_FACTORS } from "@/lib/incident-types";
 import { localDateTimeParts } from "@/lib/format";
 import type { IncidentInvestigation, User } from "@/lib/types";
 
@@ -56,6 +57,25 @@ export function InvestigationForm({
           ))}
         </select>
       </label>
+      <label className="block text-sm">
+        <span className="mb-1.5 block font-bold text-foreground/80">People interviewed (optional)</span>
+        <input name="interviewed" maxLength={300} defaultValue={current?.interviewed} className={field} />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1.5 block font-bold text-foreground/80">What happened, step by step (optional)</span>
+        <textarea name="sequence" rows={3} maxLength={1200} defaultValue={current?.sequence} placeholder="Before, during and after, in order." className={`${field} py-3`} />
+      </label>
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold text-foreground/80">What contributed?</legend>
+        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-3">
+          {INVESTIGATION_FACTORS.map((f) => (
+            <label key={f} className="flex min-h-10 items-center gap-2.5 text-sm">
+              <input type="checkbox" name="factor" value={f} defaultChecked={current?.contributingFactors?.includes(f)} className="h-5 w-5 shrink-0" />
+              {f}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <label className="block text-sm">
         <span className="mb-1.5 block font-bold text-foreground/80">Root cause</span>
         <textarea name="rootCause" required rows={3} maxLength={600} defaultValue={current?.rootCause} placeholder="Why it happened, not just what happened." className={`${field} py-3`} />

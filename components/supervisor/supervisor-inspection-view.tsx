@@ -5,6 +5,7 @@ import { passRate } from "@/lib/metrics";
 import { countdown, PRIORITY, PRIORITY_DOT, taskTitle } from "@/lib/tasks";
 import { shortDateTime } from "@/lib/format";
 import { ChecklistFollowUp } from "@/components/checklist-followup";
+import { InspectionExtras } from "@/components/inspection-extras";
 import { ChecklistResults } from "@/components/checklist-results";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
 import { ReviewPanel } from "@/components/review/review-panel";
@@ -96,6 +97,7 @@ export function SupervisorInspectionView({
       </header>
 
       {!hazardReport && <ChecklistFollowUp inspection={i} user={user} />}
+      <InspectionExtras inspection={i} user={user} />
 
       <div className={`grid grid-cols-1 gap-5 sm:gap-6 ${hazardReport ? "max-w-3xl" : "lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"}`}>
         <div className="flex min-w-0 flex-col gap-5 sm:gap-6">

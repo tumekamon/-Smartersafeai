@@ -30,7 +30,7 @@ async function loginImpl(_state: LoginState, formData: FormData): Promise<LoginS
   // Only the account's own count resets; the address count must not be wiped by one good login.
   clearFailures([`email:${email}`]);
   createSession(user.id);
-  redirect("/dashboard");
+  redirect(user.opensOnSafety ? "/dashboard?view=safety" : "/dashboard");
 }
 
 async function logoutImpl() {

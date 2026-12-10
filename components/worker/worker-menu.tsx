@@ -47,6 +47,7 @@ export function WorkerMenu({ data, variant }: { data: WorkerMenuData; variant: "
           { href: `/projects/${site.id}`, label: "Site details", meta: "Levels, crew, permits", Icon: IconMapPin },
         ]
       : []),
+    { href: "/pre-task-plans", label: "Pre-task plans", meta: "Read and sign", Icon: IconFileCheck },
     {
       href: "/settings/profile#certs",
       label: "Certificates",

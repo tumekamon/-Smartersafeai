@@ -48,10 +48,10 @@ export function CsvDownload({
   );
 }
 
-export function FileLink({ dataUrl, className, children }: { dataUrl?: string; className?: string; children: React.ReactNode }) {
+export function FileLink({ dataUrl, download, className, children }: { dataUrl?: string; download?: string; className?: string; children: React.ReactNode }) {
   if (!dataUrl) return null;
   return (
-    <button type="button" className={className} onClick={() => openBlob(dataUrlToBlob(dataUrl))}>
+    <button type="button" className={className} onClick={() => openBlob(dataUrlToBlob(dataUrl), download)}>
       {children}
     </button>
   );

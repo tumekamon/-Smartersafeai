@@ -1,4 +1,4 @@
-import type { ChecklistItem, HazardCategory, InspectionTemplate, RiskLevel } from "@/lib/types";
+import type { ChecklistItem, HazardCategory, IncidentField, InspectionTemplate, PermitType, RiskLevel } from "@/lib/types";
 
 /**
  * Ready-made checklists built from the client's sample forms (Dec 2026). They keep most of
@@ -475,4 +475,99 @@ export const CHECKLIST_LIBRARY: InspectionTemplate[] = [
     ],
     checklist: items(excavation),
   },
+];
+
+/** A precaution on a pre-task plan or permit: confirmed (or N/A) before work starts. */
+const precautions = (name: string, category: HazardCategory, ref: string, rows: string[]): Section => ({
+  name,
+  category,
+  ref,
+  remedy: "Make it safe before the work starts",
+  rows: rows.map((r) => [r, `Not in place: ${r}`, "high"]),
+});
+
+const ptp: Section[] = [
+  precautions("Before we start", "Housekeeping", "OSHA 1926.21(b)", [
+    "The JHA for this task has been reviewed with the crew",
+    "Everyone is trained and fit for the task",
+    "Permits needed for this work are in place",
+    "Weather and site conditions are safe to work in",
+    "Other trades nearby know what we are doing",
+  ]),
+  precautions("People & PPE", "PPE", "OSHA 1926.95", [
+    "Required PPE is worn and in good condition",
+    "Fall protection is in place above 6 ft",
+    "Everyone knows they can stop unsafe work",
+  ]),
+  precautions("Area & equipment", "Equipment", "OSHA 1926.20(b)", [
+    "Work area is clear, lit and barricaded",
+    "Tools and equipment have been inspected",
+    "Energy is isolated and locked out where needed",
+    "Overhead, underground and pinch-point hazards are identified",
+  ]),
+  precautions("Emergency", "Fire Protection", "OSHA 1926.35", [
+    "Everyone knows the muster point and emergency number",
+    "First-aid kit and extinguisher are close by",
+  ]),
+];
+
+type PermitForm = { type: PermitType; description: string; category: HazardCategory; ref: string; fields: IncidentField[]; rows: string[] };
+const text = (id: string, label: string, required = true): IncidentField => ({ id, label, kind: "text", required });
+const choice = (id: string, label: string, options: string[]): IncidentField => ({ id, label, kind: "choice", options, required: true });
+
+const PERMIT_FORMS: PermitForm[] = [
+  {
+    type: "Hot Work", description: "Welding, cutting, brazing, grinding", category: "Fire Protection", ref: "OSHA 1926.352",
+    fields: [choice("watch", "Fire watch after work", ["30 min", "60 min", "2 hours"]), text("operator", "Operator")],
+    rows: ["Combustibles are cleared or shielded within 35 ft", "A working extinguisher is at the work point", "A trained fire watch is posted", "Openings in floors and walls are covered", "Sprinklers are in service; detectors nearby are isolated", "Cylinders are secured and hoses checked", "Ventilation is adequate"],
+  },
+  {
+    type: "Confined Space", description: "Vaults, pits, tanks, manholes", category: "Equipment", ref: "OSHA 1926.1204",
+    fields: [text("space", "Space being entered"), text("o2", "Oxygen % (19.5–23.5)"), text("lel", "Flammable gas, % LEL (under 10)"), text("h2s", "H2S ppm (under 10)"), text("co", "CO ppm (under 35)"), text("entrants", "Entrants")],
+    rows: ["Air has been tested and readings are within limits", "Continuous air monitoring is in place", "An attendant stays outside at all times", "Ventilation is running where needed", "Energy and pipework are isolated", "Rescue plan and retrieval equipment are ready", "Entrants and attendant can communicate"],
+  },
+  {
+    type: "Excavation", description: "Trenching, potholing, digging", category: "Excavation", ref: "OSHA 1926.651",
+    fields: [text("depth", "Depth (ft)"), choice("soil", "Soil type", ["Type A", "Type B", "Type C"]), choice("system", "Protective system", ["Sloping", "Benching", "Shoring", "Shielding", "Not needed"]), text("competent", "Competent person")],
+    rows: ["Utilities are located and marked", "Protective system is in place at 5 ft or deeper", "Safe way out is within 25 ft of every worker", "Spoil is at least 2 ft back from the edge", "Edges are barricaded", "Competent person has inspected it today"],
+  },
+  {
+    type: "Energized Work", description: "Work on or near live parts", category: "Electrical", ref: "NFPA 70E 130.2",
+    fields: [text("equipment", "Circuit or equipment"), text("voltage", "Voltage"), text("why", "Why it can't be de-energized"), choice("ppe", "Arc-flash PPE category", ["1", "2", "3", "4"])],
+    rows: ["De-energizing has been ruled out", "Shock and arc-flash boundaries are set and barricaded", "Arc-rated PPE is worn for the incident energy", "Insulated tools and rubber goods are inspected", "Everyone is NFPA 70E qualified", "A second qualified person is present"],
+  },
+  {
+    type: "Work at Height", description: "Roofs, edges, lifts, scaffolds", category: "Fall Protection", ref: "OSHA 1926.501",
+    fields: [text("height", "Working height (ft)"), choice("access", "Access", ["Ladder", "Scaffold", "Scissor or boom lift", "Roof or edge"])],
+    rows: ["Guardrails or personal fall arrest are in place", "Harnesses are inspected today", "Anchor points are rated and checked", "The area below is barricaded", "Rescue plan is ready", "Wind and weather are within limits"],
+  },
+  {
+    type: "Critical Lift", description: "Crane and heavy or blind lifts", category: "Cranes & Lifting", ref: "OSHA 1926.1400",
+    fields: [text("load", "Load weight"), text("crane", "Crane"), text("operator", "Operator"), text("capacity", "% of crane capacity")],
+    rows: ["Lift plan is reviewed with the crew", "Operator is certified; rigger and signal person are qualified", "Rigging is inspected", "Ground is firm and outriggers are set", "Swing radius is barricaded", "Power-line clearance is kept", "Wind is within limits"],
+  },
+  {
+    type: "LOTO", description: "Lockout/tagout of energy sources", category: "Electrical", ref: "OSHA 1926.417",
+    fields: [text("equipment", "Equipment locked out"), text("points", "Isolation points"), text("locks", "Lock numbers")],
+    rows: ["All energy sources are identified", "Affected people have been told", "Each worker has their own lock and tag on", "Stored energy is released", "Zero energy has been verified by test"],
+  },
+];
+
+export const PERMIT_TYPES = PERMIT_FORMS.map((f) => f.type);
+
+/** Form templates: edited in Settings like checklists, but filled in on their own pages. */
+export const FORM_TEMPLATES: InspectionTemplate[] = [
+  { ...base, evidenceRequirement: "disabled", id: "t_ptp", kind: "ptp", name: "Daily Pre-Task Plan", description: "Confirmed with the crew before work starts. Everyone signs.", cadence: "daily", checklist: items(ptp) },
+  ...PERMIT_FORMS.map((f): InspectionTemplate => ({
+    ...base,
+    evidenceRequirement: "disabled",
+    id: `t_permit_${f.type.toLowerCase().replace(/ /g, "_")}`,
+    kind: "permit",
+    permitType: f.type,
+    name: `${f.type} Permit`,
+    description: f.description,
+    cadence: "as_needed",
+    fields: f.fields,
+    checklist: items([precautions("Precautions", f.category, f.ref, f.rows)]),
+  })),
 ];

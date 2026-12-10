@@ -4,6 +4,7 @@ import { getCapabilities } from "@/lib/authz";
 import {
   createCertification,
   createPermit,
+  formTemplate,
   createPpeItem,
   createAsset,
   createGcNotice,
@@ -13,7 +14,9 @@ import { isCertificationType } from "@/lib/certifications";
 import { accessibleProject, sitesFor, worksOnSite } from "@/lib/scope";
 import type { CertificationType, SiteLocation, GcNoticeStatus, GcNoticePriority, PermitType } from "@/lib/types";
 
-const PERMIT_TYPES: PermitType[] = ["Hot Work", "Confined Space", "Excavation", "Energized Work"];
+import { PERMIT_TYPES } from "@/lib/checklist-library";
+import { readFormChecks } from "@/lib/form-checks";
+import type { FormState } from "@/lib/actions/forms";
 
 async function createCertificationActionImpl(formData: FormData) {
   const user = await getCurrentUser();
@@ -43,11 +46,9 @@ async function createCertificationActionImpl(formData: FormData) {
   redirect("/compliance?tab=training");
 }
 
-async function createPermitActionImpl(formData: FormData) {
+async function createPermitActionImpl(_state: FormState, formData: FormData): Promise<FormState> {
   const user = await getCurrentUser();
-  if (!getCapabilities(user).canManageCompliance) {
-    throw new Error("You do not have permission to issue permits.");
-  }
+  if (!getCapabilities(user).canManageCompliance) return { error: "You do not have permission to issue permits." };
 
   const projectId = String(formData.get("projectId") ?? "");
   const type = String(formData.get("type") ?? "") as PermitType;
@@ -60,15 +61,30 @@ async function createPermitActionImpl(formData: FormData) {
 
   // Only a site this person works on; anything else reads as "not found".
   const project = accessibleProject(user, projectId);
-  if (!project) throw new Error("Project not found.");
-  if (!type || !description || !startsAt || !expiresAt) throw new Error("Missing required fields.");
+  if (!project) return { error: "Pick the site." };
+  if (!type || !description || !startsAt || !expiresAt) return { error: "Fill in what is being done, and when it starts and expires." };
+  if (!project.levels.includes(level) || !project.zones.includes(zone)) return { error: "Pick the level and zone." };
+  if (!(Date.parse(expiresAt) > Date.parse(startsAt))) return { error: "The permit has to expire after it starts." };
+  if (Date.parse(expiresAt) <= Date.now()) return { error: "That expiry time has already passed." };
   if (attendantId) {
     const attendant = getUser(attendantId);
-    if (!attendant || !worksOnSite(attendant, project)) throw new Error("The fire/safety watch must be on this site's crew.");
+    if (!attendant || !worksOnSite(attendant, project)) return { error: "The fire/safety watch must be on this site's crew." };
   }
-  if (!PERMIT_TYPES.includes(type)) throw new Error("Unknown permit type.");
+  if (!PERMIT_TYPES.includes(type)) return { error: "Unknown permit type." };
+  if ((type === "Hot Work" || type === "Confined Space") && !attendantId) return { error: type === "Hot Work" ? "Pick the fire watch." : "Pick the attendant." };
 
-  createPermit({
+  // The type's template: its details, then every precaution.
+  const template = formTemplate(user.companyId, "permit", type);
+  const details: { label: string; value: string }[] = [];
+  for (const field of template?.fields ?? []) {
+    const value = String(formData.get(`field_${field.id}`) ?? "").trim().slice(0, 160);
+    if (field.required && !value) return { error: `Fill in "${field.label}".` };
+    if (value) details.push({ label: field.label, value });
+  }
+  const { answers, error } = readFormChecks(formData, template);
+  if (error) return { error };
+
+  const permit = createPermit({
     projectId,
     type,
     description,
@@ -77,10 +93,12 @@ async function createPermitActionImpl(formData: FormData) {
     expiresAt: new Date(expiresAt).toISOString(),
     issuedById: user.id,
     attendantId,
+    details,
+    answers,
   });
 
   revalidatePath("/compliance");
-  redirect("/compliance?tab=permits");
+  redirect(`/compliance/permits/${permit.id}`);
 }
 
 async function createPpeItemActionImpl(formData: FormData) {

@@ -3,6 +3,7 @@
 import { use } from "react";
 import Link from "next/link";
 import { useCurrentUser } from "@/lib/dal";
+import { disciplineFor } from "@/lib/discipline";
 import { updateProfileAction } from "@/lib/actions/users";
 import { logout } from "@/lib/actions/auth";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
@@ -54,6 +55,12 @@ export default function ProfileSettingsPage({ searchParams }: { searchParams: Pr
       </header>
 
       {!user.readOnly && <MyCertifications records={records} now={nowMs()} justSent={sent === "1"} />}
+
+      {user.role !== "ADMIN" && disciplineFor(user).some((d) => d.userId === user.id) && (
+        <Link href="/discipline" className="self-start text-[15px] font-semibold text-brand hover:underline">
+          My disciplinary record
+        </Link>
+      )}
 
       <section aria-labelledby="account-head" className="flex flex-col">
         <div className="ds-sec">

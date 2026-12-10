@@ -28,6 +28,9 @@ export function ChecklistPicker({
         </Link>
         <span className="eyebrow">{project.shortName}</span>
         <h1 className="disp text-[34px] leading-none">Run a checklist</h1>
+        <Link href={`/projects/${project.id}/inspections/upload`} className="flex min-h-11 items-center self-start text-[15px] font-semibold text-brand hover:underline">
+          Done on paper? Upload it
+        </Link>
       </header>
 
       {GROUPS.map(({ cadence, label, Icon }) => {

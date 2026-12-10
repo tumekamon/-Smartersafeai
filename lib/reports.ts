@@ -93,6 +93,8 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
+export const csvLines = (rows: unknown[][]) => rows.map((r) => r.map(csvCell).join(",")).join("\n");
+
 export function reportCsv(report: Report): string {
   const rows: unknown[][] = [["Record", "Date", "Site", "Location", "Category / type", "Risk", "Status", "Detail"]];
   for (const { finding: f, site } of report.findings) {

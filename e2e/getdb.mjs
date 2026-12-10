@@ -5,5 +5,5 @@ const browser = await chromium.launchPersistentContext(`${OUT}/profile`, { ...br
 const page = browser.pages()[0] ?? (await browser.newPage());
 await page.goto(`${process.env.BASE_URL || "http://localhost:3000"}/login`); await page.waitForTimeout(1500);
 if (process.env.RESET) { await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(1500); }
-fs.writeFileSync(`${OUT}/db.json`, await page.evaluate(() => localStorage.getItem("smartsafe.db.v2")));
+fs.writeFileSync(`${OUT}/db.json`, await page.evaluate(() => localStorage.getItem("smartsafe.db.v3")));
 await browser.close();

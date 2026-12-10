@@ -8,11 +8,14 @@ import {
   getInspection,
   getTemplate,
 } from "@/lib/db";
-import { accessibleProject } from "@/lib/scope";
+import { getUser } from "@/lib/db";
+import { readAttachments } from "@/lib/attachments";
+import { checkInDay } from "@/lib/check-in";
+import { accessibleProject, worksOnSite } from "@/lib/scope";
 import { analyzeInspection } from "@/lib/mock-ai";
 import { readEvidence } from "@/lib/evidence";
 import { answerOption } from "@/lib/checklist-answers";
-import type { ChecklistResponse } from "@/lib/types";
+import type { ChecklistResponse, SignOff } from "@/lib/types";
 
 export type SubmitInspectionState = { error?: string } | undefined;
 
@@ -71,9 +74,29 @@ async function submitInspectionImpl(
     if (!assetTag) return { error: "Choose the machine you are checking." };
   }
 
+  // Done on paper: the scan stands in for the photos.
+  let paper: { files: Awaited<ReturnType<typeof readAttachments>>["files"]; doneOn: string } | undefined;
+  if (formData.get("paperMode")) {
+    const doneOn = String(formData.get("doneOn") ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(doneOn) || doneOn > checkInDay(Date.now())) return { error: "Give the date it was done (not in the future)." };
+    const { files, error } = await readAttachments(formData, "paper", "Paper checklist", user.id);
+    if (error) return { error };
+    if (files.length === 0) return { error: "Add a photo or scan of the paper checklist." };
+    paper = { files, doneOn };
+  }
+
+  // Done as a group: everyone picked signs, and so does the person who ran it.
+  const now = new Date().toISOString();
+  const others = [...new Set(formData.getAll("signerId").map(String))].filter((id) => {
+    const person = getUser(id);
+    return id !== user.id && !!person && worksOnSite(person, project);
+  });
+  const ids = paper ? [...(formData.getAll("signerId").includes(user.id) ? [user.id] : []), ...others] : others.length ? [user.id, ...others] : [];
+  const signoffs: SignOff[] = ids.map((userId) => (paper ? { userId, signedAt: now, onPaper: true } : { userId }));
+
   const { evidence, error } = await readEvidence(formData);
   if (error) return { error };
-  if (template.evidenceRequirement === "required" && evidence.length === 0) return { error: "Add at least one photo." };
+  if (!paper && template.evidenceRequirement === "required" && evidence.length === 0) return { error: "Add at least one photo." };
 
   const inspection = dbCreateInspection({
     projectId,
@@ -84,6 +107,9 @@ async function submitInspectionImpl(
     evidence,
     details,
     assetTag,
+    paper,
+    signoffs: signoffs.length ? signoffs : undefined,
+    comment: String(formData.get("comment") ?? "").trim().slice(0, 600) || undefined,
   });
 
   const created = getInspection(inspection.id);

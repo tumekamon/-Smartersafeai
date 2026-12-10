@@ -4,8 +4,8 @@ import { use } from "react";
 import { notFound, redirect } from "next/navigation";
 import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
-import { listTemplates } from "@/lib/db";
-import { accessibleProject } from "@/lib/scope";
+import { listTemplates, listUsers } from "@/lib/db";
+import { accessibleProject, worksOnSite } from "@/lib/scope";
 import { ChecklistPicker } from "@/components/checklist-picker";
 import { assetsForTemplate, outOfService } from "@/lib/equipment-status";
 import { InspectionForm } from "@/components/inspection-form";
@@ -45,7 +45,7 @@ export default function NewInspectionPage({
   return (
     <div className="mx-auto max-w-6xl">
       {template ? (
-        <InspectionForm key={template.id} project={project} template={template} canAssign={getCapabilities(user).canCreateCorrectiveActions} machines={machines} back={back} />
+        <InspectionForm key={template.id} crew={listUsers(user.companyId).filter((u) => u.id !== user.id && project.crewIds.includes(u.id) && worksOnSite(u, project))} project={project} template={template} canAssign={getCapabilities(user).canCreateCorrectiveActions} machines={machines} back={back} />
       ) : (
         <ChecklistPicker project={project} templates={templates} back={back} />
       )}

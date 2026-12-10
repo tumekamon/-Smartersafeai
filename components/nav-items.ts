@@ -37,7 +37,7 @@ export function navItemsFor(user: NavUser, hidden: ModuleId[] = []): NavItem[] {
       { href: "/dashboard", label: "Setup", Icon: IconHome, match: ["/dashboard"] },
       { href: "/settings/team", label: "Team", Icon: IconUsers, match: ["/settings/team"] },
       { href: "/projects", label: "Sites", Icon: IconMapPin, match: ["/projects"] },
-      { href: "/more", label: "More", Icon: IconMenu, match: ["/more", "/settings", "/settings/home", "/settings/profile", "/settings/templates", "/settings/incident-form", "/work", "/review", "/assign", "/inspections", "/corrective-actions", "/compliance", "/incidents", "/reports", "/notifications", "/emergency", "/daily-reports"] },
+      { href: "/more", label: "More", Icon: IconMenu, match: ["/more", "/settings", "/settings/home", "/settings/profile", "/settings/templates", "/settings/incident-form", "/work", "/review", "/assign", "/inspections", "/corrective-actions", "/compliance", "/incidents", "/reports", "/notifications", "/emergency", "/daily-reports", "/pre-task-plans", "/discipline"] },
     ];
   }
   const isWorker = user.role === "WORKER" && !user.readOnly;
@@ -60,7 +60,7 @@ export function navItemsFor(user: NavUser, hidden: ModuleId[] = []): NavItem[] {
       : isSupervisor
         ? { href: "/check-ins", label: "Check-ins", Icon: IconCamera, match: ["/check-ins"] }
         : { href: "/compliance", label: "Compliance", Icon: IconFileCheck, match: ["/compliance"] },
-    { href: "/more", label: "More", Icon: IconMenu, match: ["/more", "/compliance", "/daily-report", "/daily-reports", "/projects", "/incidents", "/settings", "/settings/home", "/settings/profile", "/settings/templates", "/settings/incident-form", "/settings/team", "/reports", "/my-reports", "/notifications", "/emergency"] },
+    { href: "/more", label: "More", Icon: IconMenu, match: ["/more", "/compliance", "/daily-report", "/daily-reports", "/projects", "/incidents", "/settings", "/settings/home", "/settings/profile", "/settings/templates", "/settings/incident-form", "/settings/team", "/reports", "/my-reports", "/notifications", "/emergency", "/pre-task-plans", "/discipline"] },
   ];
   // A read-only (client) account follows progress in Reports; it has no work queue of its own.
   if (user.readOnly) items[1] = { href: "/reports", label: "Reports", Icon: IconFileCheck, match: ["/reports"] };

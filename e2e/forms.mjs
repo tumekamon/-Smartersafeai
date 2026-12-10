@@ -16,12 +16,16 @@ const CASES = [
   ["admin", "/settings/templates/t_daily"],
   ["admin", "/settings/profile"],
   ["manager", "/dashboard/tiles"],
-  ["manager", "/compliance/permits/new"],
+  ["manager", "/compliance/permits/new?type=Hot%20Work"],
+  ["manager", "/discipline/new"],
+  ["supervisor", "/pre-task-plans/new"],
+  ["supervisor", "/projects/p_markey/inspections/upload"],
   ["manager", "/compliance/training/new"],
   ["manager", "/compliance/notices/new"],
   ["manager", "/compliance/ppe/new"],
   ["manager", "/compliance/equipment/new"],
   ["manager", "/incidents/new"],
+  ["manager", "/incidents/new?kind=full"],
   ["manager", "/corrective-actions/new"],
   ["supervisor", "/daily-report"],
   ["supervisor", "/projects/p_markey/inspections/new"],
@@ -38,7 +42,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]));
 const settle = async () => { await page.waitForLoadState("load"); await page.waitForTimeout(900); };
-const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v2")));
+const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem("smartsafe.db.v3")));
 const changed = (a, b) => Object.keys(b).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map((k) => (Array.isArray(b[k]) && Array.isArray(a[k]) && b[k].length !== a[k].length ? `${k}(${a[k].length}→${b[k].length})` : k));
 let who = "";
 async function login(role) {
@@ -79,7 +83,7 @@ async function fill(form, stamp) {
       else if (t === "password") set(el, name === "current" ? "demo1234" : "newpass123");
       else if (t === "number") set(el, el.min ? String(Math.max(Number(el.min), 5)) : "5");
       else if (t === "date") set(el, /expir|until|end|due/i.test(name) ? iso(later) : /issue|start|from|date/i.test(name) ? iso(earlier) : iso(today));
-      else if (t === "datetime-local") set(el, (/end|until/i.test(name) ? new Date(Date.now() + 8 * 3600000) : new Date(Date.now() + 3600000)).toISOString().slice(0, 16));
+      else if (t === "datetime-local") set(el, (/end|until|expires/i.test(name) ? new Date(Date.now() + 8 * 3600000) : new Date(Date.now() + 3600000)).toISOString().slice(0, 16));
       else if (t === "time") set(el, "08:00");
       else if (t === "tel") set(el, "+1 859 555 0101");
       else if (t === "color") set(el, "#0f4c81");

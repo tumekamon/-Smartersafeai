@@ -12,6 +12,7 @@ import type {
   Company,
   CorrectiveAction,
   CorrectiveActionStatus,
+  DisciplinaryAction,
   EvidenceRequirement,
   ExtraPermission,
   Evidence,
@@ -26,6 +27,10 @@ import type {
   InspectionTemplate,
   Permit,
   PpeItem,
+  PermitType,
+  PreTaskPlan,
+  SignOff,
+  Attachment,
   Project,
   ReviewerDecision,
   RiskLevel,
@@ -48,7 +53,7 @@ export function emptyStore(): Store {
   return {
     companies: [], users: [], projects: [], templates: [], inspections: [], findings: [],
     correctiveActions: [], certifications: [], permits: [], ppeItems: [], assets: [], gcNotices: [],
-    incidents: [], checkIns: [], dailyReports: [], inboxSeen: {}, outboxReceipts: {},
+    incidents: [], checkIns: [], dailyReports: [], preTaskPlans: [], disciplinaryActions: [], inboxSeen: {}, outboxReceipts: {},
     credentials: {}, workingSiteByUser: {},
   };
 }
@@ -298,8 +303,13 @@ export function removeCrewMember(projectId: string, userId: string): Project | u
 
 // --- Templates ---
 
-export function listTemplates(companyId: string, opts: { includeSystem?: boolean } = {}): InspectionTemplate[] {
-  return store.templates.filter((t) => t.companyId === companyId && (opts.includeSystem || !t.system));
+export function listTemplates(companyId: string, opts: { includeSystem?: boolean; includeForms?: boolean } = {}): InspectionTemplate[] {
+  return store.templates.filter((t) => t.companyId === companyId && (opts.includeSystem || !t.system) && (opts.includeForms || !t.kind));
+}
+
+/** The company's pre-task plan template, or its template for one type of permit. */
+export function formTemplate(companyId: string, kind: "ptp" | "permit", permitType?: PermitType): InspectionTemplate | undefined {
+  return store.templates.find((t) => t.companyId === companyId && t.kind === kind && t.permitType === permitType);
 }
 
 /** The built-in template quick hazard reports are filed under, created on first use. */
@@ -421,6 +431,9 @@ export function createInspection(input: {
   evidence: Evidence[];
   details?: Record<string, string>;
   assetTag?: string;
+  comment?: string;
+  signoffs?: SignOff[];
+  paper?: Inspection["paper"];
 }): Inspection {
   const now = new Date();
   const inspection: Inspection = {
@@ -429,13 +442,16 @@ export function createInspection(input: {
     templateId: input.templateId,
     inspectorId: input.inspectorId,
     location: input.location,
-    date: now.toISOString().slice(0, 10),
+    date: input.paper?.doneOn ?? now.toISOString().slice(0, 10),
     submittedAt: now.toISOString(),
     status: "submitted",
     responses: input.responses,
     evidence: input.evidence,
     details: input.details,
     assetTag: input.assetTag,
+    comment: input.comment,
+    signoffs: input.signoffs,
+    paper: input.paper,
     findingIds: [],
   };
   store.inspections.push(inspection);
@@ -677,6 +693,76 @@ export function createPermit(input: Omit<Permit, "id">): Permit {
   return permit;
 }
 
+export function getPermit(id: string): Permit | undefined {
+  return store.permits.find((p) => p.id === id);
+}
+
+export function closePermit(id: string, input: { closedById: string; closeNote?: string }): Permit | undefined {
+  const permit = getPermit(id);
+  if (!permit || permit.closedAt) return permit;
+  permit.closedAt = new Date().toISOString();
+  permit.closedById = input.closedById;
+  permit.closeNote = input.closeNote;
+  return permit;
+}
+
+// --- Pre-task plans ---
+
+export function listPreTaskPlans(companyId: string): PreTaskPlan[] {
+  return newestFirst(store.preTaskPlans.filter((p) => p.companyId === companyId), "createdAt");
+}
+
+export function getPreTaskPlan(id: string): PreTaskPlan | undefined {
+  return store.preTaskPlans.find((p) => p.id === id);
+}
+
+export function createPreTaskPlan(input: Omit<PreTaskPlan, "id" | "createdAt" | "status">): PreTaskPlan {
+  const plan: PreTaskPlan = { id: nextId("ptp"), createdAt: new Date().toISOString(), status: "signing", ...input };
+  store.preTaskPlans.push(plan);
+  return plan;
+}
+
+export function submitPreTaskPlan(id: string) {
+  const plan = getPreTaskPlan(id);
+  if (!plan || plan.status !== "signing") return;
+  plan.status = "submitted";
+  plan.submittedAt = new Date().toISOString();
+}
+
+export function reviewPreTaskPlan(id: string, input: { reviewedById: string; reviewNote?: string }) {
+  const plan = getPreTaskPlan(id);
+  if (!plan || plan.status !== "submitted") return;
+  plan.status = "reviewed";
+  plan.reviewedById = input.reviewedById;
+  plan.reviewedAt = new Date().toISOString();
+  plan.reviewNote = input.reviewNote;
+}
+
+// --- Disciplinary actions ---
+
+export function listDisciplinaryActions(companyId: string): DisciplinaryAction[] {
+  return newestFirst(store.disciplinaryActions.filter((d) => d.companyId === companyId), "issuedAt");
+}
+
+export function getDisciplinaryAction(id: string): DisciplinaryAction | undefined {
+  return store.disciplinaryActions.find((d) => d.id === id);
+}
+
+export function createDisciplinaryAction(input: Omit<DisciplinaryAction, "id" | "issuedAt">): DisciplinaryAction {
+  const action: DisciplinaryAction = { id: nextId("da"), issuedAt: new Date().toISOString(), ...input };
+  store.disciplinaryActions.push(action);
+  return action;
+}
+
+export function acknowledgeDisciplinaryAction(
+  id: string,
+  input: Pick<DisciplinaryAction, "signature" | "witnessedById" | "refusedToSign" | "employeeComment">
+) {
+  const action = getDisciplinaryAction(id);
+  if (!action || action.acknowledgedAt) return;
+  Object.assign(action, input, { acknowledgedAt: new Date().toISOString() });
+}
+
 export function createPpeItem(input: Omit<PpeItem, "id">): PpeItem {
   const item: PpeItem = { id: nextId("ppe"), ...input };
   store.ppeItems.push(item);
@@ -718,6 +804,10 @@ export function createIncident(input: {
   reportedById: string;
   occurredAt?: string;
   customAnswers?: Record<string, string>;
+  reportKind?: Incident["reportKind"];
+  obNumber?: string;
+  witnesses?: Incident["witnesses"];
+  documents?: Attachment[];
 }): Incident {
   const incident: Incident = {
     id: nextId("inc"),
@@ -734,9 +824,23 @@ export function createIncident(input: {
     reportedAt: new Date().toISOString(),
     occurredAt: input.occurredAt,
     customAnswers: input.customAnswers,
+    reportKind: input.reportKind,
+    obNumber: input.obNumber,
+    witnesses: input.witnesses,
+    documents: input.documents,
   };
   store.incidents.push(incident);
   return incident;
+}
+
+export function addIncidentDocuments(id: string, documents: Attachment[]) {
+  const incident = getIncident(id);
+  if (incident) incident.documents = [...(incident.documents ?? []), ...documents];
+}
+
+export function removeIncidentDocument(id: string, documentId: string) {
+  const incident = getIncident(id);
+  if (incident) incident.documents = (incident.documents ?? []).filter((d) => d.id !== documentId);
 }
 
 export function updateIncidentStatus(id: string, status: IncidentStatus): Incident | undefined {

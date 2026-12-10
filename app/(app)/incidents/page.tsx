@@ -70,10 +70,15 @@ export default function IncidentsPage({
           </p>
         </div>
         {!caps.isReadOnly && (
+          <div className="flex flex-wrap gap-2">
+          <Link href="/incidents/new?kind=full" className="flex min-h-12 items-center rounded-xl px-5 text-[15px] font-bold ring-1 ring-border hover:bg-surface-muted">
+            Full report with documents
+          </Link>
           <Link href="/incidents/new" className="flex min-h-12 items-center gap-2 rounded-xl bg-sidebar-accent px-5 text-[15px] font-bold text-white">
             <IconPlus width={18} height={18} strokeWidth={2.4} />
             Report incident
           </Link>
+          </div>
         )}
       </div>
 
@@ -116,6 +121,7 @@ export default function IncidentsPage({
                     <div className="flex items-center gap-2">
                       <IncidentTypeBadge type={incident.type} />
                       {incident.oshaRecordable && <span className="badge badge-critical">OSHA recordable</span>}
+                      {incident.reportKind === "full" && <span className="badge badge-neutral">Full report</span>}
                     </div>
                     <h3 className="mt-2 text-[15px] font-semibold leading-snug">
                       <Link href={`/incidents/${incident.id}`} className="hover:underline">{incident.description}</Link>

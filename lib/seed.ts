@@ -1,5 +1,6 @@
-import { CHECKLIST_LIBRARY } from "@/lib/checklist-library";
+import { CHECKLIST_LIBRARY, FORM_TEMPLATES } from "@/lib/checklist-library";
 import { CHECK_IN_PPE, checkInDay, distanceMeters } from "@/lib/check-in";
+import { seedForms } from "@/lib/seed-forms";
 import type {
   Asset,
   Certification,
@@ -19,6 +20,8 @@ import type {
   InspectionTemplate,
   Permit,
   PermitType,
+  PreTaskPlan,
+  DisciplinaryAction,
   PpeItem,
   Project,
   ReviewerDecision,
@@ -44,6 +47,8 @@ export type Store = {
   checkIns: CheckIn[];
   /** Supervisors' 08:00 daily site reports. */
   dailyReports: DailyReport[];
+  preTaskPlans: PreTaskPlan[];
+  disciplinaryActions: DisciplinaryAction[];
   /** When each person last opened their notifications (userId → ISO time). */
   inboxSeen: Record<string, string>;
   /** Offline reports already filed, keyed `${userId}:${clientId}`, so a resend never files twice. */
@@ -391,6 +396,8 @@ export function buildSeed(now: Date): Store {
     // Design decision (23 Nov): Lawrence owns the app, so he is the L1 Admin in the demo;
     // Patrick plays the L2 Safety Manager.
     mk("u_lawrence", "Lawrence", "Kibet", "ADMIN", "Owner · Administrator", "lawrence@besco.example", true),
+    // For presenting to the client's director: sees everything, opens on the safety picture.
+    { ...mk("u_director", "BESCO", "Director", "ADMIN", "Director", "director@besco.example", true), opensOnSafety: true },
     mk("u_patrick", "Patrick", "Murani", "SAFETY_MANAGER", "Safety Manager", "patrick@besco.example", true),
     mk("u_amon", "Amon", "Tumek", "SAFETY_MANAGER", "Site Safety Manager", "amon@besco.example", true),
     mk("u_justus", "Justus", "Gitau", "SUPERVISOR", "Electrical Superintendent", "justus@besco.example", true),
@@ -1143,7 +1150,7 @@ export function buildSeed(now: Date): Store {
   // Permits ----------------------------------------------------------------
   const permits: Permit[] = [];
   let permitSeq = 1;
-  const permitDescriptions: Record<PermitType, string[]> = {
+  const permitDescriptions: Partial<Record<PermitType, string[]>> = {
     "Hot Work": ["Brazing refrigerant lines", "Cutting unistrut with abrasive saw", "Welding cable tray supports", "Soldering copper bus connections"],
     "Confined Space": ["Pulling feeders through vault", "Inspecting underground duct bank", "Terminating cable in switchgear pit"],
     Excavation: ["Trenching for duct bank", "Potholing for utility locate", "Excavating for light pole base"],
@@ -1176,7 +1183,7 @@ export function buildSeed(now: Date): Store {
       projectId: project.id,
       type,
       location: pickLocation(project),
-      description: pick(permitDescriptions[type]),
+      description: pick(permitDescriptions[type]!),
       issuedById: pick(crew.filter((id) => foremen.has(id))),
       approvedById: pick(reviewers),
       attendantId: type === "Hot Work" || type === "Confined Space" ? pick(crew.filter((id) => !foremen.has(id))) : undefined,
@@ -1291,6 +1298,12 @@ export function buildSeed(now: Date): Store {
       oshaRecordable: true,
       lostTimeDays: 2,
       status: "investigating",
+      reportKind: "full",
+      obNumber: "OB 14/2026",
+      witnesses: [
+        { name: "Rosa Delgado", contact: "Crew, Lexington MOB", statement: "Omar was on the second step reaching over his head. The ladder rocked and he came down on his left foot." },
+        { name: "Jake Miller", contact: "Crew, Lexington MOB", statement: "The floor under the ladder had loose cable on it." },
+      ],
       reportedById: "u_luis",
       reportedAt: iso(at(3, 9)),
     },
@@ -1403,11 +1416,16 @@ export function buildSeed(now: Date): Store {
     }
   }
 
+  const forms = seedForms(now, crews);
+  inspections.push(...forms.audits);
+  findings.push(...forms.findings);
+  correctiveActions.push(...forms.fixes);
+
   return {
     companies,
     users,
     projects,
-    templates: [...TEMPLATES, ...CHECKLIST_LIBRARY, hazardTemplate],
+    templates: [...TEMPLATES, ...CHECKLIST_LIBRARY, ...FORM_TEMPLATES, hazardTemplate],
     inspections,
     findings,
     correctiveActions,
@@ -1424,6 +1442,8 @@ export function buildSeed(now: Date): Store {
     incidents,
     checkIns,
     dailyReports,
+    preTaskPlans: forms.plans,
+    disciplinaryActions: forms.discipline,
     inboxSeen: {},
     outboxReceipts: {},
   };

@@ -1,12 +1,14 @@
 import { clientAction, redirect, revalidatePath } from "@/lib/client-actions";
 import { getCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
-import { addIncidentField, createCorrectiveAction, createIncident, getCompany, getIncident, getProject, getUser, moveIncidentField, recordIncidentInvestigation, removeIncidentField, updateIncidentStatus } from "@/lib/db";
+import { addIncidentDocuments, addIncidentField, removeIncidentDocument, createCorrectiveAction, createIncident, getCompany, getIncident, getProject, getUser, moveIncidentField, recordIncidentInvestigation, removeIncidentField, updateIncidentStatus } from "@/lib/db";
 import { accessibleProject, peopleFor, worksOnSite } from "@/lib/scope";
 import { parseLocalDateTime } from "@/lib/format";
 import { INCIDENT_TYPES, INCIDENT_TYPE_LABEL } from "@/lib/incident-types";
+import { INCIDENT_DOCS, readAttachments } from "@/lib/attachments";
+import { INVESTIGATION_FACTORS } from "@/lib/incident-types";
 import { windowById } from "@/lib/fix-window";
-import type { HazardCategory, IncidentStatus, IncidentType } from "@/lib/types";
+import type { Attachment, HazardCategory, IncidentStatus, IncidentType } from "@/lib/types";
 
 const TYPES = INCIDENT_TYPES;
 
@@ -56,7 +58,28 @@ async function reportIncidentActionImpl(formData: FormData) {
     if (value) customAnswers[field.id] = value.slice(0, 300);
   }
 
-  createIncident({
+  // The full report adds the OB number, witnesses and supporting documents.
+  const full = formData.get("reportKind") === "full";
+  const documents: Attachment[] = [];
+  const witnesses: { name: string; contact?: string; statement?: string }[] = [];
+  if (full) {
+    const contacts = formData.getAll("witnessContact").map(String);
+    const statements = formData.getAll("witnessStatement").map(String);
+    formData.getAll("witnessName").forEach((n, i) => {
+      const name = String(n).trim().slice(0, 80);
+      const contact = contacts[i]?.trim().slice(0, 80) || undefined;
+      const statement = statements[i]?.trim().slice(0, 600) || undefined;
+      if (!name && (contact || statement)) throw new Error("Give the witness's name.");
+      if (name) witnesses.push({ name, contact, statement });
+    });
+    for (const doc of INCIDENT_DOCS) {
+      const { files, error } = await readAttachments(formData, doc.field, doc.kind, user.id);
+      if (error) throw new Error(error);
+      documents.push(...files);
+    }
+  }
+
+  const incident = createIncident({
     projectId,
     type,
     description,
@@ -68,10 +91,40 @@ async function reportIncidentActionImpl(formData: FormData) {
     reportedById: user.id,
     occurredAt: occurredAt.toISOString(),
     customAnswers,
+    reportKind: full ? "full" : "quick",
+    obNumber: full ? String(formData.get("obNumber") ?? "").trim().slice(0, 40) || undefined : undefined,
+    witnesses: witnesses.length ? witnesses : undefined,
+    documents: documents.length ? documents : undefined,
   });
 
   revalidatePath("/incidents");
-  redirect("/incidents");
+  redirect(full ? `/incidents/${incident.id}` : "/incidents");
+}
+
+/** Documents can be added by whoever reported it, supervisors and safety, until it's closed. */
+async function openIncidentForDocuments(id: string) {
+  const user = await getCurrentUser();
+  const caps = getCapabilities(user);
+  const incident = getIncident(id);
+  if (!incident || !accessibleProject(user, incident.projectId)) throw new Error("Incident not found.");
+  if (caps.isReadOnly || (incident.reportedById !== user.id && !caps.canVerifyActions)) throw new Error("You can't change this incident's documents.");
+  if (incident.status === "closed") throw new Error("This incident is closed.");
+  return { user, incident };
+}
+
+async function addIncidentDocumentsActionImpl(formData: FormData) {
+  const { user, incident } = await openIncidentForDocuments(String(formData.get("incidentId") ?? ""));
+  const kind = INCIDENT_DOCS.find((d) => d.kind === formData.get("kind"))?.kind ?? "Other document";
+  const { files, error } = await readAttachments(formData, "document", kind, user.id);
+  if (error) throw new Error(error);
+  addIncidentDocuments(incident.id, files);
+}
+
+async function removeIncidentDocumentActionImpl(incidentId: string, documentId: string) {
+  const { user, incident } = await openIncidentForDocuments(incidentId);
+  const doc = incident.documents?.find((d) => d.id === documentId);
+  if (doc && doc.addedById !== user.id && !getCapabilities(user).canReviewFindings) throw new Error("Only the person who added it, or safety, can remove a document.");
+  removeIncidentDocument(incident.id, documentId);
 }
 
 async function updateIncidentStatusActionImpl(formData: FormData) {
@@ -166,7 +219,11 @@ async function recordInvestigationActionImpl(_state: InvestigationState, formDat
     fix = { assigneeId: assignee.id, dueAt: new Date(Date.now() + window.ms).toISOString(), category };
   }
 
-  recordIncidentInvestigation(incident.id, { investigatedAt: investigatedAt.toISOString(), investigatorId, rootCause, preventiveActions, recordedById: user.id });
+  recordIncidentInvestigation(incident.id, { investigatedAt: investigatedAt.toISOString(), investigatorId, rootCause, preventiveActions, recordedById: user.id,
+    sequence: String(formData.get("sequence") ?? "").trim().slice(0, 1200) || undefined,
+    interviewed: String(formData.get("interviewed") ?? "").trim().slice(0, 300) || undefined,
+    contributingFactors: formData.getAll("factor").map(String).filter((f) => INVESTIGATION_FACTORS.includes(f)),
+  });
   if (fix) {
     createCorrectiveAction({
       projectId: incident.projectId,
@@ -185,6 +242,8 @@ async function recordInvestigationActionImpl(_state: InvestigationState, formDat
   return { ok: true };
 }
 
+export const addIncidentDocumentsAction = clientAction(addIncidentDocumentsActionImpl);
+export const removeIncidentDocumentAction = clientAction(removeIncidentDocumentActionImpl);
 export const reportIncidentAction = clientAction(reportIncidentActionImpl);
 export const updateIncidentStatusAction = clientAction(updateIncidentStatusActionImpl);
 export const addIncidentFieldAction = clientAction(addIncidentFieldActionImpl);

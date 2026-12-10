@@ -18,7 +18,8 @@ const PAGES = [
   "/compliance/ppe/new", "/compliance/training/new", "/daily-report", "/daily-reports", "/dashboard/tiles", "/emergency",
   "/hazards/new", "/incidents", "/incidents/new", "/more", "/my-reports", "/notifications", "/projects", "/projects/new",
   "/reports", "/settings", "/settings/home", "/settings/incident-form", "/settings/profile",
-  "/settings/profile/certifications/new", "/settings/team",
+  "/settings/profile/certifications/new", "/settings/team", "/pre-task-plans", "/pre-task-plans/new", "/discipline", "/discipline/new",
+  "/compliance/permits/new?type=Confined%20Space", "/reports/permits", "/incidents/new?kind=full", "/projects/p_markey/inspections/upload",
 ];
 
 const browser = await chromium.launch({ ...browserOptions });
@@ -57,7 +58,7 @@ for (const [role, email] of Object.entries(ROLES)) {
   const rows = [];
   for (const p of PAGES) rows.push(await visit(p));
   // Detail pages: follow the first link of each kind found on list pages.
-  for (const [list, re] of [["/corrective-actions", /\/corrective-actions\/ca_/], ["/inspections", /\/inspections\/[^/?]+$/], ["/projects", /\/projects\/[^/?]+$/], ["/settings", /\/settings\/templates\//]]) {
+  for (const [list, re] of [["/pre-task-plans", /\/pre-task-plans\/(?!new)[^/?]+$/], ["/discipline", /\/discipline\/(?!new)[^/?]+$/], ["/reports/permits", /\/compliance\/permits\/(?!new)[^/?]+$/], ["/incidents", /\/incidents\/(?!new)[^/?]+$/], ["/corrective-actions", /\/corrective-actions\/ca_/], ["/inspections", /\/inspections\/[^/?]+$/], ["/projects", /\/projects\/[^/?]+$/], ["/settings", /\/settings\/templates\//]]) {
     await page.goto(BASE + list);
     await page.waitForLoadState("load"); await page.waitForTimeout(700);
     const hrefs = await page.$$eval("a", (as) => as.map((a) => a.getAttribute("href") || ""));

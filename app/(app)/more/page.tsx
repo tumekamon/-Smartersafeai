@@ -62,6 +62,8 @@ export default function MorePage() {
     { href: "/daily-report", label: "Daily report", meta: "Due 08:00", Icon: IconFileText, show: supervisor },
     { href: "/daily-reports", label: "Daily site reports", meta: "Due 08:00", Icon: IconFileText, show: !supervisor && caps.canViewOrgDashboard },
     { href: "/compliance", label: "Compliance", meta: "Certs, permits, PPE", Icon: IconFileText, show: (isOwner || supervisor) && moduleVisible(getCompany(user.companyId), user, "compliance") },
+    { href: "/pre-task-plans", label: "Pre-task plans", meta: "The crew's daily plan", Icon: IconFileText, show: true },
+    { href: "/discipline", label: "Disciplinary", meta: "Warnings and actions", Icon: IconUsers, show: !caps.isReadOnly },
     { href: "/projects", label: "Sites", meta: `${activeProjects} active`, Icon: IconFolder, show: !isOwner },
     { href: "/incidents", label: "Incidents", meta: `${openIncidents} open`, Icon: IconAlertTriangle, show: moduleVisible(getCompany(user.companyId), user, "incidents") },
     { href: "/reports", label: "Reports", meta: "Print, PDF or CSV", Icon: IconFileText, show: caps.canViewReports },

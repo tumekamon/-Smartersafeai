@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { useState } from "react";
+import { SafetyWorkPanel } from "@/components/dashboard/safety-work-panel";
+import { nowMs } from "@/lib/time";
 import { IncidentsPanel } from "@/components/dashboard/incidents-panel";
 import Image from "next/image";
 import type { Project, User } from "@/lib/types";
@@ -162,6 +164,10 @@ export function ManagerDashboard({
 
       {show.has("tiles") && (
         <StatTiles companyId={user.companyId} projectId={projectId} saved={tileChoiceFor(company, user)} canEdit={canCustomize && company?.allowPersonalTiles !== false} hidden={hidden} />
+      )}
+
+      {show.has("safetyWork") && (
+        <SafetyWorkPanel companyId={user.companyId} siteIds={new Set(heatTargets.filter((p) => p.status === "active").map((p) => p.id))} projectId={projectId} now={nowMs()} />
       )}
 
       {(show.has("attention") || show.has("insights")) && (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
 import { submitInspection } from "@/lib/actions/inspections";
 import { ANSWER_SCALES, answerOption, bySection } from "@/lib/checklist-answers";
-import type { InspectionTemplate, Project } from "@/lib/types";
+import type { InspectionTemplate, Project, User } from "@/lib/types";
 import { IconCamera, IconCheck, IconChevronLeft, IconSparkle } from "@/components/ui/icons";
 
 const TONE = {
@@ -27,6 +27,7 @@ export function InspectionForm({
   canAssign,
   machines,
   back,
+  crew,
 }: {
   project: Project;
   template: InspectionTemplate;
@@ -35,6 +36,8 @@ export function InspectionForm({
   /** Machines on this site, for equipment checklists; `down` says why one must not be used. */
   machines: { tag: string; name: string; down?: string }[];
   back: { href: string; label: string };
+  /** Crew who can do it together with this person (group checklist). */
+  crew: User[];
 }) {
   const sections = bySection(template.checklist);
   const scale = ANSWER_SCALES[template.answerScale ?? "passfail"];
@@ -47,6 +50,7 @@ export function InspectionForm({
   const [fields, setFields] = useState<Record<string, string>>({});
   const [machine, setMachine] = useState("");
   const [otherMachine, setOtherMachine] = useState(false);
+  const [group, setGroup] = useState<string[]>([]);
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   const [previews, setPreviews] = useState<{ name: string; url: string }[]>([]);
   const [state, action, pending] = useActionState(submitInspection, undefined);
@@ -106,7 +110,7 @@ export function InspectionForm({
       {all.map((i) => (
         <span key={i.id} hidden>
           <input type="hidden" name={`response_${i.id}`} value={gradeOf(i) ?? ""} />
-          {valueOf(i) === "fail" && <input type="hidden" name={`note_${i.id}`} value={notes[i.id] ?? ""} />}
+          {!isSkipped(i) && <input type="hidden" name={`note_${i.id}`} value={notes[i.id] ?? ""} />}
         </span>
       ))}
 
@@ -218,6 +222,23 @@ export function InspectionForm({
             )}
           </div>
         )}
+        {crew.length > 0 && (
+          <details className="border-t border-border pt-3">
+            <summary className="min-h-9 cursor-pointer text-sm font-medium">
+              {group.length ? `Doing it as a group: you and ${group.length} more. Everyone signs at the end.` : "Doing this as a group?"}
+            </summary>
+            <div role="group" aria-label="Who is doing it with you" className="mt-2 flex flex-wrap gap-2">
+              {crew.map((p) => (
+                <button key={p.id} type="button" aria-pressed={group.includes(p.id)} onClick={() => setGroup((g) => (g.includes(p.id) ? g.filter((x) => x !== p.id) : [...g, p.id]))} className="ds-chip">
+                  {p.firstName} {p.lastName}
+                </button>
+              ))}
+            </div>
+            {group.map((id) => (
+              <input key={id} type="hidden" name="signerId" value={id} />
+            ))}
+          </details>
+        )}
       </section>
 
       <div ref={top} className={`grid scroll-mt-20 items-start gap-5 ${sections.length > 1 ? "lg:grid-cols-[13rem_minmax(0,1fr)_16rem]" : "lg:grid-cols-[minmax(0,1fr)_16rem]"}`}>
@@ -299,6 +320,19 @@ export function InspectionForm({
                         />
                       </label>
                     )}
+                    {grade && valueOf(item) !== "fail" && (
+                      <label className="flex flex-col gap-2">
+                        <span className="text-sm font-medium text-body">Comment (optional)</span>
+                        <input
+                          type="text"
+                          maxLength={300}
+                          value={notes[item.id] ?? ""}
+                          onChange={(e) => setNotes((x) => ({ ...x, [item.id]: e.target.value }))}
+                          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                          className="ds-field"
+                        />
+                      </label>
+                    )}
                   </li>
                 );
               })}
@@ -370,6 +404,10 @@ export function InspectionForm({
               </div>
             </div>
           )}
+          <label className="flex flex-col gap-1.5 border-t border-border pt-4 text-sm font-medium">
+            Comments (optional)
+            <textarea name="comment" rows={2} maxLength={600} className="ds-field py-2 font-normal" />
+          </label>
           {state?.error && (
             <p role="alert" className="form-error">
               {state.error}

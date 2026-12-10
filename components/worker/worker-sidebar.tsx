@@ -46,6 +46,7 @@ export function WorkerSidebar({
     {
       title: "On site",
       items: [
+        { href: "/pre-task-plans", label: "Pre-task plans", Icon: IconFileCheck, match: ["/pre-task-plans"] },
         ...(siteId
           ? [
               { href: `/projects/${siteId}/inspections/new`, label: "Checklists", Icon: IconFileText, match: ["/inspections", `/projects/${siteId}/inspections`] },

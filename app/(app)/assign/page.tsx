@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { useCurrentUser } from "@/lib/dal";
 import { getCapabilities } from "@/lib/authz";
 import { getProject, getUser } from "@/lib/db";
-import { findingsToAssign } from "@/lib/to-assign";
+import { findingsToAssign, findingsToReview } from "@/lib/to-assign";
 import { countSiteIds } from "@/lib/site-focus";
 import { timeAgo } from "@/lib/format";
 import { WorkTabs } from "@/components/work-tabs";
@@ -27,6 +27,8 @@ export default function AssignPage() {
   if (!caps.canCreateCorrectiveActions || caps.isReadOnly) redirect("/work");
 
   const sites = countSiteIds(user);
+  // Reported by the crew and waiting on safety: a supervisor sees them from the start.
+  const withSafety = caps.canReviewFindings ? [] : findingsToReview(user).filter((f) => sites.has(f.projectId));
   const items = findingsToAssign(user).filter((f) => sites.has(f.projectId));
 
   return (
@@ -67,6 +69,31 @@ export default function AssignPage() {
             );
           })}
         </ul>
+      )}
+
+      {withSafety.length > 0 && (
+        <section aria-label="Reported, with safety" className="flex flex-col">
+          <div className="ds-sec">
+            <h2 className="eyebrow" style={{ color: "var(--foreground)" }}>Reported, with safety</h2>
+            <span className="eyebrow">{withSafety.length}</span>
+          </div>
+          <ul>
+            {withSafety.map((f) => (
+              <li key={f.id}>
+                <Link href={`/inspections/${f.inspectionId}`} className="flex min-h-[64px] items-center gap-3.5 border-b border-border py-3.5">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: DOT[f.riskLevel] }} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="font-semibold">{f.title}</span>
+                    <span className="text-sm text-body">
+                      {getProject(f.projectId)?.shortName} · {f.location.level} {f.location.zone} · waiting for safety to review
+                    </span>
+                  </span>
+                  <span className="eyebrow hidden sm:block">{timeAgo(new Date(f.createdAt).getTime())}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

@@ -13,6 +13,7 @@ import {
   IconSettings,
   IconSiren,
   IconUser,
+  IconUsers,
   IconWrench,
 } from "@/components/ui/icons";
 
@@ -42,11 +43,13 @@ export function SupervisorSidebar({
     {
       title: "Site",
       items: [
+        { href: "/pre-task-plans", label: "Pre-task plans", Icon: IconFileCheck, match: ["/pre-task-plans"] },
         { href: "/inspections", label: "Inspections", Icon: IconFileText, match: ["/inspections"] },
         { href: "/daily-report", label: "Daily report", Icon: IconFileCheck, match: ["/daily-report", "/daily-reports"] },
         { href: "/projects", label: "Sites", Icon: IconBuilding, match: ["/projects"] },
         ...(modules.compliance ? [{ href: "/compliance", label: "Compliance", Icon: IconCheckShield, match: ["/compliance"] }] : []),
         ...(modules.incidents ? [{ href: "/incidents", label: "Incidents", Icon: IconAlertTriangle, match: ["/incidents"] }] : []),
+        { href: "/discipline", label: "Disciplinary", Icon: IconUsers, match: ["/discipline"] },
         { href: "/emergency", label: "Emergency", Icon: IconSiren, match: ["/emergency"], tone: "critical" as const },
       ],
     },

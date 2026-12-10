@@ -6,6 +6,7 @@ import { getCheckInForDay, getCompany, listCorrectiveActions, listInspections, l
 import { checkInDay } from "@/lib/check-in";
 import { certSummary } from "@/lib/worker-summary";
 import { isOpenReport, myReports, type MyReport } from "@/lib/my-reports";
+import { SignPrompt } from "@/components/forms/sign-prompt";
 import { unreadCount } from "@/lib/notifications";
 import { activePermits, siteContacts } from "@/lib/site";
 import { greeting } from "@/lib/format";
@@ -117,6 +118,8 @@ export function WorkerDashboard({ user, site }: { user: User; site?: Project }) 
           <CheckInChip checkIn={checkIn} />
         </div>
       )}
+
+      <SignPrompt user={user} now={now} />
 
       {!site && <NoSiteNotice action="check in, inspect or report on a site" />}
 

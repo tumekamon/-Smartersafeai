@@ -56,9 +56,11 @@ export function ManagerSidebar({
 
   const sites: SideItem[] = [
     { href: "/projects", label: "Sites", Icon: IconBuilding, match: ["/projects"] },
+    { href: "/pre-task-plans", label: "Pre-task plans", Icon: IconFileCheck, match: ["/pre-task-plans"] },
     ...(caps.canViewOrgDashboard ? [{ href: "/daily-reports", label: "Daily reports", Icon: IconFileCheck, match: ["/daily-reports", "/daily-report"] }] : []),
     ...(modules.compliance ? [{ href: "/compliance", label: "Compliance", Icon: IconCheckShield, match: ["/compliance"] }] : []),
     ...(modules.incidents ? [{ href: "/incidents", label: "Incidents", Icon: IconAlertTriangle, match: ["/incidents"] }] : []),
+    ...(!caps.isReadOnly ? [{ href: "/discipline", label: "Disciplinary", Icon: IconUsers, match: ["/discipline"] }] : []),
     ...(caps.canViewReports ? [{ href: "/reports", label: "Reports", Icon: IconTrendUp, match: ["/reports"] }] : []),
     { href: "/emergency", label: "Emergency", Icon: IconSiren, match: ["/emergency"], tone: "critical" as const },
   ];

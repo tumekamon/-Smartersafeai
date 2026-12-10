@@ -4,7 +4,7 @@ import { browserOptions, OUT } from "./config.mjs";
 import fs from "node:fs";
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
-const KEY = "smartsafe.db.v2";
+const KEY = "smartsafe.db.v3";
 const results = [];
 const ok = (name, pass, detail = "") => { results.push({ name, pass, detail }); console.log(`${pass ? "ok  " : "FAIL"} ${name}${detail ? " — " + detail : ""}`); };
 const PROFILE = `${OUT}/profile-dbtest`;

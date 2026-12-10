@@ -63,7 +63,7 @@ const monday = (() => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDa
   console.log("\n== Supervisor (Justus)");
   same("Fixes to sign off", signOff, {
     sidebar: after(d, "Fixes"), workTab: before(T, "Fixes"), dashboardTile: after(d, "Fixes to sign off"),
-    dashboardLine: match(d, /(\d+) fixes? to sign off/), fixesPage: before(f, "To sign off"), fixesHeadline: match(f, /(\d+) waiting for your sign-off/),
+    dashboardLine: match(d, /(\d+) fix(?:es)? to sign off/), fixesPage: before(f, "To sign off"), fixesHeadline: match(f, /(\d+) waiting for your sign-off/),
   });
   same("To assign", toAssign, {
     sidebar: after(d, "To assign"), workTab: before(T, "To assign"), dashboardTile: after(d, "To assign", 1),

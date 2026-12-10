@@ -56,6 +56,10 @@ export default function ReportsPage({
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="space-y-3 print:hidden">
         <h1 className="text-3xl font-semibold tracking-tight">Reports</h1>
+        <nav aria-label="Other reports" className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-brand">
+          <Link href="/reports/permits" className="min-h-9 hover:underline">Permit report</Link>
+          <Link href="/pre-task-plans" className="min-h-9 hover:underline">Pre-task plans</Link>
+        </nav>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
           {!scoped && <Link href={q({ site: undefined })} className={pill(!site)}>All sites</Link>}
           {sites.map((s) => (

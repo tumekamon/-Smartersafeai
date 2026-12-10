@@ -1,102 +1,149 @@
 "use client";
 
+import { use, useState } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { useCurrentUser } from "@/lib/dal";
-import { sitesFor, peopleFor } from "@/lib/scope";
+import { sitesFor, worksOnSite } from "@/lib/scope";
 import { getCapabilities } from "@/lib/authz";
+import { formTemplate, listUsers } from "@/lib/db";
 import { createPermitAction } from "@/lib/actions/compliance";
-import Link from "next/link";
+import { PERMIT_TYPES } from "@/lib/checklist-library";
+import { localDateTimeParts } from "@/lib/format";
+import { FIELD, useFormAction } from "@/components/forms/use-form-action";
+import { FormChecks } from "@/components/forms/form-checks";
+import { NoSiteNotice } from "@/components/site/no-site-notice";
+import { IconFileCheck } from "@/components/ui/icons";
+import type { PermitType, User } from "@/lib/types";
 
-const PERMIT_TYPES = [
-  "Hot Work",
-  "Confined Space",
-  "Excavation",
-  "Critical Lift",
-  "LOTO",
-];
-
-export default function IssuePermitPage() {
+/** Issue a permit: pick the type, then fill in that type's template (edited in Settings). */
+export default function IssuePermitPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const user = useCurrentUser();
+  const { type } = use(searchParams);
   if (!getCapabilities(user).canManageCompliance) redirect("/compliance");
-
-  const projects = sitesFor(user);
-  const people = peopleFor(user).sort((a, b) => a.lastName.localeCompare(b.lastName));
+  const picked = PERMIT_TYPES.find((t) => t === type);
+  if (picked) return <PermitForm key={picked} user={user} type={picked} />;
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <Link href="/compliance?tab=permits" className="text-xs font-medium text-sidebar-accent">
-          ← Back to permits
-        </Link>
-        <h1 className="mt-1.5 text-3xl font-semibold tracking-tight">Issue permit</h1>
-        <p className="mt-1 text-sm text-foreground/60">Authorize high-risk work activities.</p>
-      </div>
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <Link href="/compliance?tab=permits" className="ds-back self-start">Permits</Link>
+      <h1 className="disp text-[32px] leading-tight">Issue a permit</h1>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {PERMIT_TYPES.map((t) => {
+          const template = formTemplate(user.companyId, "permit", t);
+          return (
+            <li key={t}>
+              <Link href={`/compliance/permits/new?type=${encodeURIComponent(t)}`} className="wk-card flex h-full min-h-[132px] flex-col gap-3 p-4 transition-colors hover:border-brand">
+                <span className="wk-icon"><IconFileCheck width={20} height={20} /></span>
+                <span className="flex flex-1 flex-col gap-1">
+                  <span className="text-base font-semibold">{t}</span>
+                  {template?.description && <span className="text-sm text-body">{template.description}</span>}
+                </span>
+                <span className="text-[13px] text-body">{template?.checklist.length ?? 0} precautions</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
-      <form action={createPermitAction} className="card space-y-4 p-5">
+const inputTime = (d: Date) => {
+  const { date, time } = localDateTimeParts(d);
+  return `${date}T${time}`;
+};
+
+function PermitForm({ user, type }: { user: User; type: PermitType }) {
+  const sites = sitesFor(user).filter((s) => s.status === "active");
+  const [siteId, setSiteId] = useState(sites[0]?.id ?? "");
+  const [now] = useState(() => new Date());
+  const { onSubmit, pending, error } = useFormAction(createPermitAction);
+  const site = sites.find((s) => s.id === siteId);
+  const template = formTemplate(user.companyId, "permit", type);
+  if (!site) return <NoSiteNotice action="issue a permit" />;
+  const crew = listUsers(user.companyId).filter((u) => site.crewIds.includes(u.id) && worksOnSite(u, site));
+  const watched = type === "Hot Work" || type === "Confined Space";
+
+  return (
+    <form onSubmit={onSubmit} className="mx-auto flex max-w-3xl flex-col gap-5">
+      <Link href="/compliance/permits/new" className="ds-back self-start">Permit types</Link>
+      <header className="flex flex-col gap-1.5">
+        <h1 className="disp text-[32px] leading-tight">{type} permit</h1>
+        <p className="text-[15px] text-body">Every precaution must be in place. Any &ldquo;No&rdquo; and the permit can&apos;t be issued.</p>
+      </header>
+      <input type="hidden" name="type" value={type} />
+
+      <section className="card space-y-4 p-5" aria-label="The work">
+        <h2 className="text-lg font-bold">The work</h2>
         <label className="block text-sm">
-          <span className="mb-1.5 block font-medium text-foreground/80">Project</span>
-          <select name="projectId" required defaultValue="" className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-            <option value="" disabled>Choose a project…</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.shortName}</option>
-            ))}
-          </select>
+          <span className="mb-1.5 block font-medium">What is being done</span>
+          <input name="description" required maxLength={160} placeholder={template?.description} className={FIELD} />
         </label>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-foreground/80">Permit type</span>
-            <select name="type" required defaultValue="" className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-              <option value="" disabled>Select type…</option>
-              {PERMIT_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
+            <span className="mb-1.5 block font-medium">Site</span>
+            <select name="projectId" value={siteId} onChange={(e) => setSiteId(e.target.value)} className={FIELD}>
+              {sites.map((s) => (
+                <option key={s.id} value={s.id}>{s.shortName}</option>
               ))}
             </select>
           </label>
+          {([["level", "Level", site.levels], ["zone", "Zone", site.zones]] as const).map(([name, label, list]) => (
+            <label key={`${site.id}-${name}`} className="block text-sm">
+              <span className="mb-1.5 block font-medium">{label}</span>
+              <select name={name} className={FIELD}>
+                {list.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          ))}
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-foreground/80">Description</span>
-            <input name="description" required placeholder="e.g. Welding on structural steel" className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-sidebar-accent" />
+            <span className="mb-1.5 block font-medium">Starts</span>
+            <input type="datetime-local" name="startsAt" required defaultValue={inputTime(now)} className={FIELD} />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1.5 block font-medium">Expires</span>
+            <input type="datetime-local" name="expiresAt" required defaultValue={inputTime(new Date(now.getTime() + 8 * 3_600_000))} className={FIELD} />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1.5 block font-medium">{type === "Confined Space" ? "Attendant" : type === "Hot Work" ? "Fire watch" : "Safety watch (optional)"}</span>
+            <select key={site.id} name="attendantId" required={watched} defaultValue="" className={FIELD}>
+              <option value="">{watched ? "Pick someone…" : "None"}</option>
+              {crew.map((p) => (
+                <option key={p.id} value={p.id}>{p.firstName} {p.lastName}</option>
+              ))}
+            </select>
           </label>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-foreground/80">Level</span>
-            <input name="level" required placeholder="L1" className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-sidebar-accent" />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-foreground/80">Zone</span>
-            <input name="zone" required placeholder="Zone A" className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-sidebar-accent" />
-          </label>
-        </div>
-        
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-foreground/80">Starts at</span>
-            <input type="datetime-local" name="startsAt" required className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-sidebar-accent" />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-foreground/80">Expires at</span>
-            <input type="datetime-local" name="expiresAt" required className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-sidebar-accent" />
-          </label>
-        </div>
-        
-        <label className="block text-sm">
-          <span className="mb-1.5 block font-medium text-foreground/80">Fire Watch / Attendant (Optional)</span>
-          <select name="attendantId" defaultValue="" className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-            <option value="">None / Not required</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>{p.firstName} {p.lastName} · {p.title}</option>
-            ))}
-          </select>
-        </label>
+      {(template?.fields ?? []).length > 0 && (
+        <section className="card grid gap-4 p-5 sm:grid-cols-2" aria-label="Details">
+          {template!.fields!.map((f) => (
+            <label key={f.id} className="block text-sm">
+              <span className="mb-1.5 block font-medium">{f.label}</span>
+              {f.kind === "text" ? (
+                <input name={`field_${f.id}`} required={f.required} maxLength={160} className={FIELD} />
+              ) : (
+                <select name={`field_${f.id}`} required={f.required} defaultValue="" className={FIELD}>
+                  <option value="" disabled>Pick one…</option>
+                  {(f.options ?? ["Yes", "No"]).map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              )}
+            </label>
+          ))}
+        </section>
+      )}
 
-        <div className="flex gap-2 pt-2">
-          <button type="submit" className="rounded-lg bg-sidebar-accent px-4 py-2 text-sm font-semibold text-white">
-            Issue permit
-          </button>
-        </div>
-      </form>
-    </div>
+      <FormChecks template={template} />
+      {error && <p role="alert" className="form-error">{error}</p>}
+      <button type="submit" disabled={pending} className="ds-btn ds-btn-primary min-h-14 w-full text-base">
+        {pending ? "Issuing…" : "Issue permit"}
+      </button>
+    </form>
   );
 }

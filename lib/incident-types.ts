@@ -10,3 +10,6 @@ export const INCIDENT_TYPE_LABEL: Record<IncidentType, string> = {
   property_damage: "Property damage",
   illness: "Illness",
 };
+
+/** The investigation template's contributing factors. */
+export const INVESTIGATION_FACTORS = ["Equipment or tools", "PPE", "Procedure or permit", "Training", "Supervision", "Work area", "Weather", "Fatigue or rushing", "Communication"];

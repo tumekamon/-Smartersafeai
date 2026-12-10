@@ -204,7 +204,7 @@ export function HazardReportForm({ sites, categories, initialSiteId, userId }: {
             );
           })}
         </div>
-        <span className="text-[13px] text-body">Critical alerts your supervisor right away, then goes to review.</span>
+        <span className="text-[13px] text-body">Your report goes to your supervisor and the safety manager.</span>
       </fieldset>
 
       <section className="flex flex-col">

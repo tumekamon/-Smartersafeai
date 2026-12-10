@@ -19,6 +19,7 @@ import { passRate } from "@/lib/metrics";
 import { shortDateTime } from "@/lib/format";
 import type { RiskLevel } from "@/lib/types";
 import { ChecklistFollowUp } from "@/components/checklist-followup";
+import { InspectionExtras } from "@/components/inspection-extras";
 import { ChecklistResults } from "@/components/checklist-results";
 import { EvidenceViewer } from "@/components/review/evidence-viewer";
 import { ReviewPanel } from "@/components/review/review-panel";
@@ -127,6 +128,7 @@ export default function InspectionDetailPage({
       </div>
 
       {!template?.system && <ChecklistFollowUp inspection={inspection} user={user} />}
+      <InspectionExtras inspection={inspection} user={user} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-5">

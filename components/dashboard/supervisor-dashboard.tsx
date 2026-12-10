@@ -12,6 +12,7 @@ import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { CheckInCard } from "@/components/supervisor/check-in-card";
 import { Avatar } from "@/components/ui/avatar";
 import { Donut } from "@/components/viz/donut";
+import { SignPrompt } from "@/components/forms/sign-prompt";
 import {
   IconAlertTriangle,
   IconCamera,
@@ -83,6 +84,7 @@ export function SupervisorDashboard({ user, sites, site }: { user: User; sites: 
       )}
 
       <DailyReportPrompt user={user} project={site ?? sites[0]} />
+      <SignPrompt user={user} now={now} />
 
       {t.critical.length > 0 && (
         <Link
