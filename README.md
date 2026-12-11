@@ -117,3 +117,4 @@ database.
 - Location and device data (EXIF) are removed from uploaded JPEG photos.
 - Standard security headers are sent on every page (no framing, no MIME sniffing, HSTS).
 - The code is.
+- New update of admin dashoard 
